@@ -1,0 +1,11 @@
+certifi==2024.2.2
+charset-normalizer==3.3.2
+dnspython==2.6.1
+idna==3.7
+pymongo==4.7.2
+pyotp==2.9.0
+python-dotenv==1.0.1
+requests==2.31.0
+ujson==5.9.0
+urllib3==2.2.1
+setuptools==70.2.0
