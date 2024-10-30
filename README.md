@@ -1,6 +1,6 @@
-# Nobitex QA Framework (Clicker)
+# Clicker (Nobitex QA Framework)
 
-***Clicker*** is written using Python 3 for testing all Nobitex services and web clients.
+***Clicker*** is written using Python **3.12** for testing all Nobitex services and web clients.
 
 ## Using Locally
 
@@ -27,17 +27,13 @@ Install dependencies
 Happy testing!
 
 
-## Environment Variables
+## Config
 
-To run this project, you will need to add the following environment variables to your .env file
+To run this project, you will need to add the following data to your _config.json_ in the _root_ of the project:
 
 `ENVIRONMENT`: can be either `testnet` or `mainnet`
 
-`LOG_LOCATION`: can be either `db` or `file`
-
-`LOG_LEVEL`: can be either `info` or `debug`
-
-`USER_NAME`: your account email address
+`EMAIL`: your account email address
 
 `PASSWORD`: your account password
 
