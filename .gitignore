@@ -1,7 +1,11 @@
 # Custom Files
-test.py
-clicker/logs/*.txt
-todo.txt
+logs
+config.json
+
+# ROBOT
+log.html
+output.xml
+report.html
 
 # Environments
 .env
@@ -21,6 +25,8 @@ venv.bak/
 __pycache__/
 *.py[cod]
 *$py.class
+build
+clicker.egg-info
 
 # VSCode
 .vscode/*
