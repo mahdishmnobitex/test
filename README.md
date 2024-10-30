@@ -33,7 +33,7 @@ To run this project, you will need to add the following data to your _config.jso
 
 `ENVIRONMENT`: can be either `testnet` or `mainnet`
 
-`USERNAME`: your account email address
+`EMAIL`: your account email address
 
 `PASSWORD`: your account password
 
