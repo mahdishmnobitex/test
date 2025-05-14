@@ -21,3 +21,4 @@ setuptools==70.2.0
 typing_extensions==4.12.2
 ujson==5.9.0
 urllib3==2.2.2
+git+https://github.com/nobitex/python-wiremock.git@master
