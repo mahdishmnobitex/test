@@ -156,11 +156,11 @@ mappings.append(
         priority=4,
         request=MappingRequest(
             method=HttpMethods.POST,
-            urlPathPattern=f"{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/oauth/token",
+            urlPathPattern=f"{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/oauth/token",
             bodyPatterns=[
-                {"contains": f"client_id={os.getenv('PEYMAN_DIRECT_DEBIT_CLIENTID')}"},
+                {"contains": f"client_id={os.getenv('PAYMAN_DIRECT_DEBIT_CLIENTID')}"},
                 {
-                    "contains": f"client_secret={os.getenv('PEYMAN_DIRECT_DEBIT_CLIENT_SECRET')}"
+                    "contains": f"client_secret={os.getenv('PAYMAN_DIRECT_DEBIT_CLIENT_SECRET')}"
                 },
             ],
         ),
@@ -182,7 +182,7 @@ mappings.append(
         priority=7,
         request=MappingRequest(
             method=HttpMethods.POST,
-            urlPathPattern=f"{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/v1/payman/create",
+            urlPathPattern=f"{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/v1/payman/create",
             headers={
                 "Authorization": {
                     "equalTo": f"Bearer {os.getenv('PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN')}"
@@ -197,7 +197,7 @@ mappings.append(
             status=302,
             headers={
                 "Content-Type": "application/json",
-                "Location": f"{os.getenv('WIREMOCK_BASEURL')}{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/contract-oauth?trace_id={{{{jsonPath request.body '$.trace_id'}}}}&redirect_url={{{{jsonPath request.body '$.redirect_url'}}}}",
+                "Location": f"{os.getenv('WIREMOCK_BASEURL')}{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/contract-oauth?trace_id={{{{jsonPath request.body '$.trace_id'}}}}&redirect_url={{{{jsonPath request.body '$.redirect_url'}}}}",
             },
             transformers=["response-template"],
         ),
@@ -209,7 +209,7 @@ mappings.append(
         priority=7,
         request=MappingRequest(
             method=HttpMethods.GET,
-            urlPathPattern=f"{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/contract-oauth",
+            urlPathPattern=f"{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/contract-oauth",
             queryParameters={
                 "trace_id": {"matches": ".*"},
                 "redirect_url": {"matches": ".*"},
@@ -262,7 +262,7 @@ mappings.append(
         priority=7,
         request=MappingRequest(
             method=HttpMethods.GET,
-            urlPathPattern=f"{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/v1/payman/getId",
+            urlPathPattern=f"{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/v1/payman/getId",
             headers={
                 "Authorization": {
                     "equalTo": f"Bearer {os.getenv('PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN')}"
@@ -288,7 +288,7 @@ mappings.append(
         priority=7,
         request=MappingRequest(
             method=HttpMethods.POST,
-            urlPathPattern=f"{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/v1/payman/update",
+            urlPathPattern=f"{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/v1/payman/update",
             headers={
                 "Authorization": {
                     "equalTo": f"Bearer {os.getenv('PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN')}"
@@ -303,7 +303,7 @@ mappings.append(
             status=302,
             headers={
                 "Content-Type": "application/json",
-                "Location": f"{os.getenv('WIREMOCK_BASEURL')}{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/contract-oauth?payman_id={{jsonPath request.body '$.payman_id'}}&redirect_url={{jsonPath request.body '$.redirect_url'}}",
+                "Location": f"{os.getenv('WIREMOCK_BASEURL')}{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/contract-oauth?payman_id={{{{jsonPath request.body '$.payman_id'}}}}&redirect_url={{{{jsonPath request.body '$.redirect_url'}}}}",
             },
             transformers=["response-template"],
         ),
@@ -315,7 +315,7 @@ mappings.append(
         priority=7,
         request=MappingRequest(
             method=HttpMethods.GET,
-            urlPathPattern=f"{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/contract-oauth",
+            urlPathPattern=f"{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/contract-oauth",
             queryParameters={
                 "payman_id": {"matches": ".*"},
                 "redirect_url": {"matches": ".*"},
@@ -367,10 +367,10 @@ mappings.append(
         priority=7,
         request=MappingRequest(
             method=HttpMethods.POST,
-            urlPathPattern=f"{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/v1/payman/status/change",
+            urlPathPattern=f"{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/v1/payman/status/change",
             headers={
                 "Authorization": {
-                    "equalTo": f"Bearer {os.getenv('PEYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN')}"
+                    "equalTo": f"Bearer {os.getenv('PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN')}"
                 }
             },
             bodyPatterns=[
@@ -395,10 +395,10 @@ mappings.append(
         priority=7,
         request=MappingRequest(
             method=HttpMethods.POST,
-            urlPathPattern=f"{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/v1/payman/pay",
+            urlPathPattern=f"{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/v1/payman/pay",
             headers={
                 "Authorization": {
-                    "equalTo": f"Bearer {os.getenv('PEYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN')}"
+                    "equalTo": f"Bearer {os.getenv('PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN')}"
                 }
             },
             bodyPatterns=[
@@ -440,7 +440,7 @@ mappings.append(
         priority=7,
         request=MappingRequest(
             method=HttpMethods.POST,
-            urlPathPattern=f"{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/v1/reports/transactions",
+            urlPathPattern=f"{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/v1/reports/transactions",
             headers={
                 "Authorization": {
                     "equalTo": f"Bearer {os.getenv('PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN')}"
@@ -465,7 +465,7 @@ mappings.append(
         priority=7,
         request=MappingRequest(
             method=HttpMethods.GET,
-            urlPathPattern=f"{os.getenv('PEYMAN_DIRECT_DEBIT_PATH')}/v1/payman/pay/trace",
+            urlPathPattern=f"{os.getenv('PAYMAN_DIRECT_DEBIT_PATH')}/v1/payman/pay/trace",
             headers={
                 "Authorization": {
                     "equalTo": f"Bearer {os.getenv('PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN')}"
@@ -481,6 +481,7 @@ mappings.append(
         ),
     )
 )
+
 mappings.append(
     Mapping(
         priority=4,
@@ -622,5 +623,12 @@ mappings.append(
     )
 )
 
+mappings.append(
+    Mapping(
+        priority=100,
+        request=MappingRequest(method=HttpMethods.ANY, url_pattern=".*"),
+        response=MappingResponse(status=200, body=""),
+    )
+)
+
 wiremock_init_setup(mappings)
-print(mappings[0]._id)
