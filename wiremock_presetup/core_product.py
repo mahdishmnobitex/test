@@ -6,11 +6,9 @@ from wiremock.client import (
     MappingResponse,
     HttpMethods,
 )
-from utils import wiremock_init_setup
 
 load_dotenv()
-mappings = []
-mappings.append(
+general_core_product_mappings = [
     Mapping(
         priority=4,
         request=MappingRequest(
@@ -41,10 +39,7 @@ mappings.append(
                 ],
             },
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=4,
         request=MappingRequest(
@@ -75,10 +70,7 @@ mappings.append(
                 ],
             },
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -103,10 +95,7 @@ mappings.append(
                 "metadata": {},
             },
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -130,10 +119,7 @@ mappings.append(
                 "elements": [],
             },
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -148,10 +134,7 @@ mappings.append(
         response=MappingResponse(
             status=200, headers={"Content-Type": "application/json"}, jsonBody=[]
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=4,
         request=MappingRequest(
@@ -174,10 +157,7 @@ mappings.append(
                 "expires_in": 100000000,
             },
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -201,10 +181,7 @@ mappings.append(
             },
             transformers=["response-template"],
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -254,10 +231,7 @@ mappings.append(
             ),
             transformers=["response-template"],
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -280,10 +254,7 @@ mappings.append(
             },
             transformers=["response-template"],
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -307,10 +278,7 @@ mappings.append(
             },
             transformers=["response-template"],
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -358,11 +326,7 @@ mappings.append(
             </html>""",
             transformers=["response-template"],
         ),
-    )
-)
-
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -387,10 +351,7 @@ mappings.append(
             },
             transformers=["response-template"],
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -432,10 +393,7 @@ mappings.append(
             },
             transformers=["response-template"],
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -457,10 +415,7 @@ mappings.append(
             jsonBody=[],
             transformers=["response-template"],
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -479,10 +434,7 @@ mappings.append(
             jsonBody={},
             transformers=["response-template"],
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=4,
         request=MappingRequest(
@@ -508,10 +460,7 @@ mappings.append(
                 "refresh_token": f"{os.getenv('TOMAN_COBANK_FIXED_REFRESH_TOKEN')}",
             },
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=4,
         request=MappingRequest(
@@ -534,10 +483,7 @@ mappings.append(
                 "refresh_token": f"{os.getenv('TOMAN_COBANK_FIXED_REFRESH_TOKEN')}",
             },
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -554,10 +500,7 @@ mappings.append(
             headers={"Content-Type": "application/json"},
             jsonBody={"count": 0, "next": None, "previous": None, "results": []},
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -574,10 +517,7 @@ mappings.append(
             headers={"Content-Type": "application/json"},
             jsonBody={"count": 0, "next": None, "previous": None, "results": []},
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -594,11 +534,7 @@ mappings.append(
             headers={"Content-Type": "application/json"},
             jsonBody={"message": "Statement revert request is being processed"},
         ),
-    )
-)
-
-
-mappings.append(
+    ),
     Mapping(
         priority=7,
         request=MappingRequest(
@@ -620,15 +556,10 @@ mappings.append(
                 "has_requested_revert": True,
             },
         ),
-    )
-)
-
-mappings.append(
+    ),
     Mapping(
         priority=100,
         request=MappingRequest(method=HttpMethods.ANY, url_pattern=".*"),
         response=MappingResponse(status=200, body=""),
-    )
-)
-
-wiremock_init_setup(mappings)
+    ),
+]
