@@ -13,7 +13,7 @@ class Orderbook:
         asks: list,
     ):
         """
-        Create Orderbook object
+        Create an Orderbook object
 
         :param last_update: Last update timestamp
         :param last_trade_price: Last trade price
@@ -51,6 +51,7 @@ class Market(ApiCall):
             expected_status_code=200,
             assertion_field="status",
             expected_assertion="ok",
+            schema_validation=True,
         )
         response = orderbook_data.response_body
         orderbook = Orderbook(
@@ -72,7 +73,7 @@ class Market(ApiCall):
         execution: str,
     ) -> dict:
         """
-        This method add an order
+        This method adds an order
         """
         url = "/market/orders/add"
         method = "post"
@@ -92,6 +93,7 @@ class Market(ApiCall):
             expected_status_code=200,
             assertion_field="status",
             expected_assertion="ok",
+            schema_validation=True,
         )
 
         order_data = add_order_response.response_body
@@ -100,7 +102,7 @@ class Market(ApiCall):
 
     def post_orders_list(self, status, page_size) -> dict:
         """
-        This method gets all orders (open, close, done)
+        This method gets all orders
         """
         url = f"/market/orders/list"
         method = "post"
@@ -113,6 +115,7 @@ class Market(ApiCall):
             expected_status_code=200,
             assertion_field="status",
             expected_assertion="ok",
+            schema_validation=True,
         )
         order_list = orders.response_body
         state.set_state("order_list", order_list)

@@ -1,11 +1,17 @@
 import os
-from datetime import datetime
 import threading
 import pyotp
-from requests import request
+import time
+from requests import Session
 from loguru import logger
-
-from .var import get_config, get_base_url
+from .schema.api_client import ApiCallParams
+from .config import get_config, get_base_url
+from json import JSONDecodeError
+from typing import Any, Optional, Dict, Literal
+import json
+from urllib.parse import urlparse
+from jsonschema import validate, ValidationError
+from genson import SchemaBuilder
 
 
 class SingletonMixin(object):
@@ -22,11 +28,12 @@ class SingletonMixin(object):
 
 
 class Response:
-    def __init__(self, status_code, response_body, response_headers):
+    def __init__(self, status_code, response_body, response_headers, response_time):
 
         self.status_code = status_code
         self.response_body = response_body
         self.response_headers = response_headers
+        self.response_time = response_time
 
 
 class ApiCall(SingletonMixin):
@@ -41,6 +48,11 @@ class ApiCall(SingletonMixin):
         self.password = config.PASSWORD
         self.otp_token = config.OTP_TOKEN
         self.token = None
+        self.session = Session()
+        current_dir = os.path.dirname(os.path.abspath(__file__))
+        self.schema_dir = os.path.join(current_dir, "api_schemas")
+        if not os.path.exists(self.schema_dir):
+            os.makedirs(self.schema_dir)
 
         if not ApiCall._is_logger_configured:
             if not os.path.exists("logs"):
@@ -49,8 +61,56 @@ class ApiCall(SingletonMixin):
                 "logs/logs.txt",
                 format="{time:YYYY-MM-DD at HH:mm:ss} || {level} || {message}",
             )
-            ApiCall._is_logger_configured = True  # Set flag to avoid re-adding handler
+            ApiCall._is_logger_configured = True
         self.logger = logger
+
+    def _get_schema_path(self, url: str, method: str) -> str:
+        """Generate a unique filename for each endpoint and method combination."""
+        parsed_url = urlparse(url)
+        path = parsed_url.path
+        clean_url = path.split("?")[0].replace("/", "_").strip("_")
+        return os.path.join(self.schema_dir, f"{method}_{clean_url}.json")
+
+    @staticmethod
+    def _generate_schema(data: Dict[str, Any]) -> Dict[str, Any]:
+        """Generate a JSON schema from response data."""
+        builder = SchemaBuilder()
+        builder.add_object(data)
+        return builder.to_schema()
+
+    def save_schema(self, endpoint: str, method: str, schema: Dict[str, Any]) -> None:
+        """Save schema to a file."""
+        schema_path = self._get_schema_path(endpoint, method)
+        with open(schema_path, "w") as f:
+            json.dump(schema, f, indent=2)
+
+    def load_schema(self, endpoint: str, method: str) -> Optional[Dict[str, Any]]:
+        """Load schema from a file if it exists."""
+        schema_path = self._get_schema_path(endpoint, method)
+        if os.path.exists(schema_path):
+            with open(schema_path, "r") as f:
+                return json.load(f)
+        return None
+
+    def _validate_response(
+        self, endpoint: str, method: str, response_data: Dict[str, Any]
+    ) -> bool:
+        """Validate response against a stored schema or generate and store a new one."""
+        schema = self.load_schema(endpoint, method)
+
+        if schema is None:
+            # First time seeing this endpoint, generate and save schema
+            schema = self._generate_schema(response_data)
+            self.save_schema(endpoint, method, schema)
+            self.log("info", f"Generated new schema for {method} {endpoint}")
+            return True
+
+        try:
+            validate(instance=response_data, schema=schema)
+            return True
+        except ValidationError as e:
+            self.log("error", f"Schema validation failed {e}")
+            raise e
 
     def call(
         self,
@@ -60,12 +120,12 @@ class ApiCall(SingletonMixin):
         headers: dict | None = None,
         params: dict | None = None,
         authentication: bool = True,
-        proxy: dict[str, str] | None = None,
         basic_auth: tuple[str, str] | None = None,
         assertion: bool = True,
         expected_status_code: int = 200,
         assertion_field: str = None,
         expected_assertion: str = None,
+        schema_validation: bool = False,
         **kwargs,
     ) -> Response:
         """
@@ -78,7 +138,6 @@ class ApiCall(SingletonMixin):
         - headers (Optional): A dictionary or None, representing the headers to include in the request.
         - params (Optional): A dictionary or None, representing the query parameters to include in the request.
         - authentication (Optional): A boolean indicating whether to include authentication headers in the request. Default is True.
-        - proxy (Optional): A dictionary or None, specifying the proxy settings for the request.
         - basic_auth (Optional): A tuple containing two strings representing the basic authentication username and password. Default is None.
         - assertion: A boolean flag indicating if this request needs assertion or not. Defaults to True.
         - expected_status_code : Expected HTTP status code. Defaults to 200.
@@ -98,62 +157,31 @@ class ApiCall(SingletonMixin):
                 - 'response_headers' (dict): A dictionary containing the response headers.
         """
         # Validate method
-        # TODO REFACTOR WITH PYDANTIC
-        if method not in ["get", "post", "put", "delete", "patch"]:
-            raise ValueError(
-                "Invalid method. Allowed methods are 'get', 'post', 'put', 'delete' and 'patch'"
-            )
-        # Validate url
-        if url is None:
-            raise TypeError("URL is a required parameter")
-        elif url[0] != "/":
-            raise ValueError("URL must start with a '/'.")
-
-        # Validate body, headers, and params
-        if body is not None and not isinstance(body, dict):
-            raise TypeError("body must be a dictionary or None.")
-        if headers is not None and not isinstance(headers, dict):
-            raise TypeError("headers must be a dictionary or None.")
-        if params is not None and not isinstance(params, dict):
-            raise TypeError("params must be a dictionary or None.")
-
-        # Validate authentication
-        if not isinstance(authentication, bool):
-            raise TypeError("authentication must be a boolean.")
-
-        # Validate proxy
-        if proxy is not None and not isinstance(proxy, dict):
-            raise TypeError("proxy must be a dictionary or None.")
-
-        # Validate basic_auth
-        if basic_auth is not None and not isinstance(basic_auth, tuple):
-            raise TypeError("basic_auth must be a tuple or None.")
-        elif isinstance(basic_auth, tuple) and (
-            len(basic_auth) != 2
-            or not all(isinstance(item, str) for item in basic_auth)
-        ):
-            raise ValueError("basic_auth must be a tuple of two strings.")
-        if headers is None:
-            headers = {}
-        if authentication:
-            if self.token is not None:
-                headers["Authorization"] = f"token {self.token}"
-            else:
-                self._get_token()
-                headers["Authorization"] = f"token {self.token}"
+        api_params = ApiCallParams(
+            method=method,
+            url=url,
+            body=body,
+            headers=headers,
+            params=params,
+            authentication=authentication,
+            basic_auth=basic_auth,
+        )
+        if authentication and self.token is None:
+            self._get_token()
 
         response = self._make_request(
-            method,
-            url,
-            body,
-            headers,
-            params,
-            proxy,
-            basic_auth,
+            api_params.method,
+            api_params.url,
+            api_params.body,
+            api_params.headers,
+            api_params.params,
+            api_params.basic_auth,
             assertion,
             expected_status_code,
             assertion_field,
             expected_assertion,
+            schema_validation=schema_validation,
+            **kwargs,
         )
         return response
 
@@ -164,17 +192,17 @@ class ApiCall(SingletonMixin):
         body: dict | None = None,
         headers: dict | None = None,
         params: dict | None = None,
-        proxy: dict[str, str] | None = None,
         basic_auth: tuple[str, str] | None = None,
         assertion: bool = True,
         expected_status_code: int = 200,
         assertion_field: str = None,
         expected_assertion: str = None,
         login_request: bool = False,
+        validate_schema: bool = True,
         **kwargs,
     ) -> Response:
         """
-        This method make an HTTP request with the given parameters.
+        This method makes an HTTP request with the given parameters.
 
         Parameters:
             method (str): The HTTP request method (e.g., 'GET', 'POST', 'PUT', 'DELETE').
@@ -194,26 +222,24 @@ class ApiCall(SingletonMixin):
                 - 'response_headers' (dict): A dictionary containing the response headers.
 
         """
-        start = self._get_time()
+        start = time.monotonic()
         url = self.base_url + url
-        response = request(
+        response = self.session.request(
             method=method,
             url=url,
             data=body,
             headers=headers,
-            proxies=proxy,
             params=params,
             auth=basic_auth,
         )
-        end = self._get_time()
-        time = end - start
-        response_time = time.total_seconds()
+        end = time.monotonic()
+        response_time = end - start
         try:
             res_body = response.json()
-        except Exception:
-            res_body = response.content
+        except JSONDecodeError:
+            res_body = response.text
         res_headers = response.headers
-        return_body = {
+        response_body = {
             "created_at": start,
             "url": url,
             "request_method": method,
@@ -222,10 +248,15 @@ class ApiCall(SingletonMixin):
             "response_body": res_body,
             "response_time": response_time,
         }
-        if not login_request:
-            self.log("info", str(return_body))
 
-        response_object = Response(response.status_code, res_body, res_headers)
+        if not login_request:
+            self.log("info", str(response_body))
+        if validate_schema and type(res_body) is dict:
+            self._validate_response(url, method, res_body)
+
+        response_object = Response(
+            response.status_code, res_body, res_headers, response_time
+        )
         if assertion:
             try:
                 self._assert_api_response(
@@ -305,6 +336,7 @@ class ApiCall(SingletonMixin):
         ):
             token = response.response_body["key"]
             self.token = token
+            self.session.headers.update({"Authorization": f"Token {token}"})
             self.log(
                 "info",
                 f"Token retrieved for {self.email}",
@@ -318,19 +350,10 @@ class ApiCall(SingletonMixin):
 
     def _logout(self):
         """
-        This method is used to destroy the token from the server.
-
-            Parameters:
-            - None
-
-            Returns:
-            - dict: response data
-
-            Raises:
-            - None
+        This method is used to destroy the token.
         """
         if self.token:
-            response = self.call(
+            self.call(
                 method="post",
                 url="/auth/logout/",
             )
@@ -346,49 +369,6 @@ class ApiCall(SingletonMixin):
         """
         log_method = getattr(self.logger, level, self.logger.info)
         log_method(message, **kwargs)
-
-    @staticmethod
-    def _get_time() -> datetime:
-        """
-        Get the current time in UTC.
-
-        datetime: The current time in UTC.
-        """
-        time = datetime.now()
-        return time
-
-    @staticmethod
-    def _write_to_mongodb(response: dict) -> None:
-        """
-        (NOT IMPLEMENTED YET)
-        This function writes the given API response data to a MongoDB database.
-
-        Parameters:
-        - response (dict): The response data to be written to the database.
-
-        Return Type:
-        - None
-
-        Raises:
-        - Exception: If there is an error writing the logs to the MongoDB database.
-        """
-        raise NotImplemented
-        # client = None
-        # try:
-        #     db_name = "framework"
-        #     collection_name = "api_calls"
-        #     client = connect_to_mongodb()
-        #     db = client[db_name]
-        #     order_data_collection = db[collection_name]
-        #     order_data_collection.insert_one(response)
-        #     client.close()
-        #
-        # except Exception as e:
-        #     print(f"Error writing logs to MongoDB: {e}")
-        #
-        # finally:
-        #     if client is not None:
-        #         client.close()
 
     def teardown(self) -> None:
         self._logout()

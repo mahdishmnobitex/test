@@ -1,23 +1,145 @@
 annotated-types==0.7.0
-black==24.10.0
-certifi==2024.7.4
-charset-normalizer==3.3.2
-click==8.1.7
-dnspython==2.6.1
-email_validator==2.2.0
-idna==3.7
-loguru==0.7.2
-mypy-extensions==1.0.0
-packaging==24.1
+    # via
+    #   -r req.ini
+    #   pydantic
+black==25.1.0
+    # via -r req.ini
+build==1.2.2.post1
+    # via
+    #   -r req.ini
+    #   pip-tools
+certifi==2025.4.26
+    # via
+    #   -r req.ini
+    #   requests
+charset-normalizer==3.4.2
+    # via
+    #   -r req.ini
+    #   requests
+click==8.2.0
+    # via
+    #   -r req.ini
+    #   black
+    #   pip-tools
+dnspython==2.7.0
+    # via
+    #   -r req.ini
+    #   email-validator
+    #   pymongo
+email-validator==2.2.0
+    # via -r req.ini
+greenlet==3.2.2
+    # via
+    #   -r req.ini
+    #   playwright
+idna==3.10
+    # via
+    #   -r req.ini
+    #   email-validator
+    #   requests
+iniconfig==2.1.0
+    # via
+    #   -r req.ini
+    #   pytest
+loguru==0.7.3
+    # via -r req.ini
+mypy-extensions==1.1.0
+    # via
+    #   -r req.ini
+    #   black
+packaging==25.0
+    # via
+    #   -r req.ini
+    #   black
+    #   build
+    #   pytest
 pathspec==0.12.1
-platformdirs==4.3.6
-pydantic==2.9.2
-pydantic_core==2.23.4
-pymongo==4.7.2
+    # via
+    #   -r req.ini
+    #   black
+pip-tools==7.4.1
+    # via -r req.ini
+platformdirs==4.3.8
+    # via
+    #   -r req.ini
+    #   black
+playwright==1.52.0
+    # via
+    #   -r req.ini
+    #   pytest-playwright
+pluggy==1.6.0
+    # via
+    #   -r req.ini
+    #   pytest
+pydantic==2.11.4
+    # via -r req.ini
+pydantic-core==2.33.2
+    # via
+    #   -r req.ini
+    #   pydantic
+pyee==13.0.0
+    # via
+    #   -r req.ini
+    #   playwright
+pymongo==4.13.0
+    # via -r req.ini
 pyotp==2.9.0
-requests==2.32.0
-robotframework==7.1.1
-setuptools==70.2.0
-typing_extensions==4.12.2
-ujson==5.9.0
-urllib3==2.2.2
+    # via -r req.ini
+pyproject-hooks==1.2.0
+    # via
+    #   -r req.ini
+    #   build
+    #   pip-tools
+pytest==8.3.5
+    # via
+    #   -r req.ini
+    #   pytest-base-url
+    #   pytest-playwright
+pytest-base-url==2.1.0
+    # via
+    #   -r req.ini
+    #   pytest-playwright
+pytest-playwright==0.7.0
+    # via -r req.ini
+python-dotenv==1.1.0
+    # via -r req.ini
+python-slugify==8.0.4
+    # via
+    #   -r req.ini
+    #   pytest-playwright
+requests==2.32.3
+    # via
+    #   -r req.ini
+    #   pytest-base-url
+robotframework==7.2.2
+    # via -r req.ini
+text-unidecode==1.3
+    # via
+    #   -r req.ini
+    #   python-slugify
+typing-extensions==4.13.2
+    # via
+    #   -r req.ini
+    #   pydantic
+    #   pydantic-core
+    #   pyee
+    #   typing-inspection
+typing-inspection==0.4.0
+    # via
+    #   -r req.ini
+    #   pydantic
+ujson==5.10.0
+    # via -r req.ini
+urllib3==2.4.0
+    # via
+    #   -r req.ini
+    #   requests
+wheel==0.45.1
+    # via
+    #   -r req.ini
+    #   pip-tools
+
+
+jsonschema==4.23.0
+genson==1.3.0
+setuptools~=80.7.1

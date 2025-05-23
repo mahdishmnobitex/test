@@ -1,5 +1,6 @@
 *** Settings ***
 Library    clicker/InitiateClicker.py
+Suite Teardown        Teardown
 
 *** Test Cases ***
 Place And Verify Sell Market Order
@@ -8,7 +9,7 @@ Place And Verify Sell Market Order
     Get Src Dst Balance
     Calculate 6 Usdt Amount
     Add 6 Usdt Market Order    sell
-    Sleep    1    Wait for trade processor
+    Sleep    2    Wait for trade processor
     Get Done Orders
     Assert Added Market Order
     Get Src Dst Balance
@@ -20,7 +21,7 @@ Place And Verify Buy Market Order
     Get Src Dst Balance
     Calculate 6 Usdt Amount
     Add 6 Usdt Market Order    buy
-    Sleep    1    Wait for trade processor
+    Sleep    2    Wait for trade processor
     Get Done Orders
     Assert Added Market Order
     Get Src Dst Balance

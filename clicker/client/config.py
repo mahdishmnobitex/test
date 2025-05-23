@@ -32,11 +32,15 @@ def get_base_url(env: str):
 
     elif env == "mainnet":
         return "https://api.nobitex.ir"
+    else:
+        raise ValueError(
+            "Invalid environment. Allowed environment are 'testnet' and 'mainnet'."
+        )
 
 
 def get_config() -> Config:
     """
-    Retrieves config and returns them as Config object.
+    Retrieves config and returns them as a Config object.
 
     Raises:
         ValueError: If any of the required environment variables are not set.
@@ -48,7 +52,6 @@ def get_config() -> Config:
         config_data = json.load(file)
 
     try:
-        # Validate and create an instance of ConfigModel
         config = Config(**config_data)
     except ValidationError as e:
         raise ValueError(f"Invalid configuration: {e}")

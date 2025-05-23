@@ -37,6 +37,7 @@ class Wallet(ApiCall):
             expected_status_code=200,
             assertion_field="status",
             expected_assertion="ok",
+            schema_validation=True,
         )
         wallet_data = wallet_balance.response_body
         state.set_state("wallets", wallet_data)

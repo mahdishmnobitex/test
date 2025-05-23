@@ -1,0 +1,28 @@
+{
+  "$schema": "http://json-schema.org/schema#",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string"
+    },
+    "key": {
+      "type": "string"
+    },
+    "expiresIn": {
+      "type": "integer"
+    },
+    "device": {
+      "type": "string"
+    },
+    "we_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "device",
+    "expiresIn",
+    "key",
+    "status",
+    "we_id"
+  ]
+}
