@@ -1,0 +1,80 @@
+import json
+from wiremock.client import Mappings, Mapping
+from wiremock.constants import Config
+import os
+import base64
+from pydantic import BaseModel, ValidationError
+
+
+class WiremockManager:
+    def __init__(self):
+        config = get_wiremock_config()
+        Config.base_url = f"{config.WIREMOCK_BASEURL}/__admin/"
+        Config.headers["Authorization"] = (
+            f"Basic {base64.b64encode(
+            f"{config.WIREMOCK_ADMIN_USERNAME}:{config.WIREMOCK_ADMIN_PASSWORD}".encode()).decode("utf-8")}"
+        )
+        self.mappings = []
+        return
+
+    def add_mapping(self, mapping: Mapping):
+        mapping = Mappings.create_mapping(mapping).get_json_data()
+        self.mappings.append(
+            {
+                "id": mapping["id"],
+                "mapping": mapping,
+                "url_path_pattern": mapping['request']['urlPathPattern']
+            }
+        )
+        return self.mappings[-1]['id']
+
+    def delete_all_mappings(self):
+        for m in self.mappings:
+            Mappings.delete_mapping(m["id"])
+        self.mappings.clear()
+
+    def delete_mapping_by_id(self, mapping_id: str):
+        Mappings.delete_mapping(mapping_id)
+        self.mappings = [m for m in self.mappings if m["id"] != mapping_id]
+
+    def find_mapping_ids_by_url_path_pattern(self, pattern: str):
+        return [m["id"] for m in self.mappings if m.get("url_path_pattern") == pattern]
+
+
+class WireMockEnv(BaseModel):
+    JIBIT_COBANK_SECRET_KEY: str
+    TOMAN_COBANK_FIXED_ACCESS_TOKEN: str
+    TOMAN_COBANK_CLIENT_ID: str
+    TOMAN_COBANK_CLIENT_SECRET: str
+    TTXCONVERT_PATH: str
+    JIBIT_COBANK_FIXED_ACCESS_TOKEN: str
+    JIBIT_COBANK_FIXED_REFRESH_TOKEN: str
+    JIBIT_COBANK_PATH: str
+    WIREMOCK_BASEURL: str
+    TOMAN_COBANK_PATH: str
+    NOBITEX_TESTNET_BASEURL: str
+    NOBITEX_TESTNET_ACCESS_TOKEN: str
+    JIBIT_COBANK_API_KEY: str
+    TOMAN_COBANK_USERNAME: str
+    TOMAN_COBANK_PASSWORD: str
+    TOMAN_COBANK_FIXED_REFRESH_TOKEN: str
+    WIREMOCK_ADMIN_PASSWORD: str
+    WIREMOCK_ADMIN_USERNAME: str
+    PAYMAN_DIRECT_DEBIT_PATH: str
+    PAYMAN_DIRECT_DEBIT_CLIENTID: str
+    PAYMAN_DIRECT_DEBIT_CLIENT_SECRET: str
+    PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN: str
+
+
+def get_wiremock_config() -> WireMockEnv:
+    if not os.path.exists("wiremock_config.json"):
+        raise FileNotFoundError(f"Configuration file 'wiremock_config.json' not found.")
+
+    with open("wiremock_config.json", "r") as file:
+        config_data = json.load(file)
+
+    try:
+        config = WireMockEnv(**config_data)
+    except ValidationError as e:
+        raise ValueError(f"Invalid configuration: {e}")
+    return config
