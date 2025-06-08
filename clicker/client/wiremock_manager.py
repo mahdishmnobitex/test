@@ -8,11 +8,11 @@ from pydantic import BaseModel, ValidationError
 
 class WiremockManager:
     def __init__(self):
-        config = get_wiremock_config()
-        Config.base_url = f"{config.WIREMOCK_BASEURL}/__admin/"
+        self.config = WireMockEnv.get_wiremock_config()
+        Config.base_url = f"{self.config.WIREMOCK_BASEURL}/__admin/"
         Config.headers["Authorization"] = (
             f"Basic {base64.b64encode(
-            f"{config.WIREMOCK_ADMIN_USERNAME}:{config.WIREMOCK_ADMIN_PASSWORD}".encode()).decode("utf-8")}"
+            f"{self.config.WIREMOCK_ADMIN_USERNAME}:{self.config.WIREMOCK_ADMIN_PASSWORD}".encode()).decode("utf-8")}"
         )
         self.mappings = []
         return
@@ -23,10 +23,10 @@ class WiremockManager:
             {
                 "id": mapping["id"],
                 "mapping": mapping,
-                "url_path_pattern": mapping['request']['urlPathPattern']
+                "url_path_pattern": mapping["request"]["urlPathPattern"],
             }
         )
-        return self.mappings[-1]['id']
+        return self.mappings[-1]["id"]
 
     def delete_all_mappings(self):
         for m in self.mappings:
@@ -65,16 +65,18 @@ class WireMockEnv(BaseModel):
     PAYMAN_DIRECT_DEBIT_CLIENT_SECRET: str
     PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN: str
 
+    @staticmethod
+    def get_wiremock_config():
+        if not os.path.exists("wiremock_config.json"):
+            raise FileNotFoundError(
+                f"Configuration file 'wiremock_config.json' not found."
+            )
 
-def get_wiremock_config() -> WireMockEnv:
-    if not os.path.exists("wiremock_config.json"):
-        raise FileNotFoundError(f"Configuration file 'wiremock_config.json' not found.")
+        with open("wiremock_config.json", "r") as file:
+            config_data = json.load(file)
 
-    with open("wiremock_config.json", "r") as file:
-        config_data = json.load(file)
-
-    try:
-        config = WireMockEnv(**config_data)
-    except ValidationError as e:
-        raise ValueError(f"Invalid configuration: {e}")
-    return config
+        try:
+            config = WireMockEnv(**config_data)
+        except ValidationError as e:
+            raise ValueError(f"Invalid configuration: {e}")
+        return config
