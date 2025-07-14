@@ -6,8 +6,8 @@ import base64
 from pydantic import BaseModel, ValidationError
 
 
-class WiremockManager:
-    def __init__(self):
+class WiremockManager(Mappings):
+    def __init__(self) -> None:
         self.config = WireMockEnv.get_wiremock_config()
         Config.base_url = f"{self.config.WIREMOCK_BASEURL}/__admin/"
         Config.headers["Authorization"] = (
@@ -17,16 +17,9 @@ class WiremockManager:
         self.mappings = []
         return
 
-    def add_mapping(self, mapping: Mapping):
-        mapping = Mappings.create_mapping(mapping).get_json_data()
-        self.mappings.append(
-            {
-                "id": mapping["id"],
-                "mapping": mapping,
-                "url_path_pattern": mapping["request"]["urlPathPattern"],
-            }
-        )
-        return self.mappings[-1]["id"]
+    def add_mapping(self, mapping: Mapping) -> Mapping:
+        self.mappings.append(Mappings.create_mapping(mapping).get_json_data())
+        return self.mappings[-1]
 
     def delete_all_mappings(self):
         for m in self.mappings:
@@ -38,7 +31,15 @@ class WiremockManager:
         self.mappings = [m for m in self.mappings if m["id"] != mapping_id]
 
     def find_mapping_ids_by_url_path_pattern(self, pattern: str):
-        return [m["id"] for m in self.mappings if m.get("url_path_pattern") == pattern]
+        ids = []
+        for m in self.mappings:
+            request = m.get("request", {})
+            if (
+                request.get("urlPathPattern") == pattern
+                or request.get("urlPattern") == pattern
+            ):
+                ids.append(m.get("id"))
+        return ids
 
 
 class WireMockEnv(BaseModel):
