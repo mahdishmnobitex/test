@@ -275,7 +275,6 @@ class payman_wiremock_manager(WiremockManager):
         error_enum: PaymanPayErrorCode = None,
         pay_response: PaymanPayResponse = None,
     ) -> Mapping:
-        print(json.dumps(PaymanPayResponse().__dict__))
         return Mapping(
             request=MappingRequest(
                 method=HttpMethods.POST,
