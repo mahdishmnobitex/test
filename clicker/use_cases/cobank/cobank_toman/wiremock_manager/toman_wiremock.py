@@ -1,0 +1,178 @@
+from clicker.client.wiremock_manager import WiremockManager, WireMockEnv
+from typing import Tuple
+from wiremock.client import (
+    Mapping,
+    MappingRequest,
+    MappingResponse,
+    HttpMethods,
+)
+from clicker.use_cases.cobank.cobank_toman.wiremock_manager.models import (
+    RevertResponse,
+    PaginationSchema,
+    BankAccount,
+    Statement,
+)
+
+
+class CobankTomanWiremockManager(WiremockManager):
+    def __init__(self):
+        super().__init__()
+        self.toman_auth = {
+            "equalTo": f"Bearer {self.config.TOMAN_COBANK_FIXED_ACCESS_TOKEN}"
+        }
+        self.base_url = self.config.TOMAN_COBANK_PATH
+
+    # for access token
+    def oauth2_token(self) -> Mapping:
+        return Mapping(
+            request=MappingRequest(
+                method=HttpMethods.POST,
+                urlPathPattern=f"{self.base_url}/oauth2/token/",
+                bodyPatterns=[
+                    {"contains": f"username={self.config.TOMAN_COBANK_USERNAME}"},
+                    {"contains": f"password={self.config.TOMAN_COBANK_PASSWORD}"},
+                    {"contains": f"client_id={self.config.TOMAN_COBANK_CLIENT_ID}"},
+                    {
+                        "contains": f"client_secret={self.config.TOMAN_COBANK_CLIENT_SECRET}"
+                    },
+                ],
+            ),
+            response=MappingResponse(
+                status=200,
+                headers={"Content-Type": "application/json"},
+                jsonBody={
+                    "access_token": f"{self.config.TOMAN_COBANK_FIXED_ACCESS_TOKEN}",
+                    "expires_in": 86400,
+                    "token_type": "Bearer",
+                    "scope": "settlement.single.submit settlement.single.verify",
+                    "refresh_token": f"{self.config.TOMAN_COBANK_FIXED_REFRESH_TOKEN}",
+                },
+            ),
+        )
+
+    # for refresh token
+    def oauth2_token(self):
+        return Mapping(
+            request=MappingRequest(
+                method=HttpMethods.POST,
+                urlPathPattern=f"{self.base_url}/oauth2/token/?",
+                bodyPatterns=[
+                    {
+                        "matchesJsonPath": f"$[?(@.refresh_token == '{self.config.TOMAN_COBANK_FIXED_REFRESH_TOKEN}')]"
+                    }
+                ],
+            ),
+            response=MappingResponse(
+                status=200,
+                headers={"Content-Type": "application/json"},
+                jsonBody={
+                    "access_token": f"{self.config.TOMAN_COBANK_FIXED_ACCESS_TOKEN}",
+                    "expires_in": 86400,
+                    "token_type": "Bearer",
+                    "scope": "settlement.single.submit settlement.single.verify",
+                    "refresh_token": f"{self.config.TOMAN_COBANK_FIXED_REFRESH_TOKEN}",
+                },
+            ),
+        )
+
+    def account(self, response: PaginationSchema[Statement] = None):
+        return Mapping(
+            request=MappingRequest(
+                method=HttpMethods.GET,
+                urlPathPattern=(f"{self.base_url}/account/?"),
+                headers={"Authorization": self.toman_auth},
+            ),
+            response=MappingResponse(
+                status=200,
+                headers={"Content-Type": "application/json"},
+                jsonBody=response.to_dict(),
+            ),
+        )
+
+    def account_accountId_statement(
+        self, response: PaginationSchema[BankAccount] = None, account_id: str = None
+    ) -> Mapping:
+        return Mapping(
+            request=MappingRequest(
+                method=HttpMethods.GET,
+                urlPathPattern=(
+                    f"{self.base_url}/account/[0-9]+/statement/?"
+                    if account_id
+                    else f"{self.base_url}/account/f{account_id}/statement/?"
+                ),
+                headers={"Authorization": self.toman_auth},
+            ),
+            response=MappingResponse(
+                status=200,
+                headers={"Content-Type": "application/json"},
+                jsonBody=response.to_dict(),
+            ),
+        )
+
+    def revert(
+        self,
+        response: RevertResponse = None,
+        account_id: str = None,
+        statement_id: str = None,
+    ) -> Mapping:
+        # respones schema can be check with revertResponse to be
+        return Mapping(
+            request=MappingRequest(
+                method=HttpMethods.POST,
+                urlPathPattern=f"{self.base_url}/revert/?",
+                headers={"Authorization": self.toman_auth},
+                bodyPatterns=(
+                    [
+                        {"contains": f"account={account_id}"},
+                        {"contains": f"statement_id={statement_id}"},
+                    ]
+                    if (statement_id and account_id)
+                    else None
+                ),
+            ),
+            response=MappingResponse(
+                status=200 if response else 404,
+                headers={"Content-Type": "application/json"},
+                jsonBody=(
+                    response.__dict__
+                    if response
+                    else {
+                        "non_field_errors": [
+                            {"code": "not_found", "description": "Not found."}
+                        ]
+                    }
+                ),
+            ),
+        )
+
+    def revert_accountId_statementId(
+        self,
+        response: RevertResponse = None,
+        account_id: str = None,
+        statement_id: str = None,
+    ) -> Mapping:
+        return Mapping(
+            priority=7,
+            request=MappingRequest(
+                method=HttpMethods.GET,
+                urlPathPattern=(
+                    f"{self.base_url}/revert/f{account_id}/f{statement_id}"
+                    if (account_id and statement_id)
+                    else f"{self.base_url}/revert/[0-9]+/[0-9]+"
+                ),
+                headers={"Authorization": self.toman_auth},
+            ),
+            response=MappingResponse(
+                status=200 if response else 404,
+                headers={"Content-Type": "application/json"},
+                jsonBody=(
+                    response.__dict__
+                    if response
+                    else {
+                        "non_field_errors": [
+                            {"code": "not_found", "description": "Not found."}
+                        ]
+                    }
+                ),
+            ),
+        )
