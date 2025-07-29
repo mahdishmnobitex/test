@@ -1,0 +1,1 @@
+from clicker.use_cases.direct_debit import payman_wiremock_manager

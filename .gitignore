@@ -40,3 +40,4 @@ clicker.egg-info
 # PyCharm
 # https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
 .idea/
+wiremock_config.json
