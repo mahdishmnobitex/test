@@ -12,6 +12,7 @@ from clicker.use_cases.cobank.cobank_toman.wiremock_manager.models import (
     BankAccount,
     Statement,
 )
+from typing import Literal
 
 
 class CobankTomanWiremockManager(WiremockManager):
@@ -22,58 +23,56 @@ class CobankTomanWiremockManager(WiremockManager):
         }
         self.base_url = self.config.TOMAN_COBANK_PATH
 
-    # for access token
-    def oauth2_token(self) -> Mapping:
-        return Mapping(
-            request=MappingRequest(
-                method=HttpMethods.POST,
-                urlPathPattern=f"{self.base_url}/oauth2/token/",
-                bodyPatterns=[
-                    {"contains": f"username={self.config.TOMAN_COBANK_USERNAME}"},
-                    {"contains": f"password={self.config.TOMAN_COBANK_PASSWORD}"},
-                    {"contains": f"client_id={self.config.TOMAN_COBANK_CLIENT_ID}"},
-                    {
-                        "contains": f"client_secret={self.config.TOMAN_COBANK_CLIENT_SECRET}"
+    def oauth2_token(self, type: Literal["refresh", "access"] = "refresh") -> Mapping:
+        if type == "access":
+            return Mapping(
+                request=MappingRequest(
+                    method=HttpMethods.POST,
+                    urlPathPattern=f"{self.base_url}/oauth2/token/",
+                    bodyPatterns=[
+                        {"contains": f"username={self.config.TOMAN_COBANK_USERNAME}"},
+                        {"contains": f"password={self.config.TOMAN_COBANK_PASSWORD}"},
+                        {"contains": f"client_id={self.config.TOMAN_COBANK_CLIENT_ID}"},
+                        {
+                            "contains": f"client_secret={self.config.TOMAN_COBANK_CLIENT_SECRET}"
+                        },
+                    ],
+                ),
+                response=MappingResponse(
+                    status=200,
+                    headers={"Content-Type": "application/json"},
+                    jsonBody={
+                        "access_token": f"{self.config.TOMAN_COBANK_FIXED_ACCESS_TOKEN}",
+                        "expires_in": 86400,
+                        "token_type": "Bearer",
+                        "scope": "settlement.single.submit settlement.single.verify",
+                        "refresh_token": f"{self.config.TOMAN_COBANK_FIXED_REFRESH_TOKEN}",
                     },
-                ],
-            ),
-            response=MappingResponse(
-                status=200,
-                headers={"Content-Type": "application/json"},
-                jsonBody={
-                    "access_token": f"{self.config.TOMAN_COBANK_FIXED_ACCESS_TOKEN}",
-                    "expires_in": 86400,
-                    "token_type": "Bearer",
-                    "scope": "settlement.single.submit settlement.single.verify",
-                    "refresh_token": f"{self.config.TOMAN_COBANK_FIXED_REFRESH_TOKEN}",
-                },
-            ),
-        )
-
-    # for refresh token
-    def oauth2_token(self):
-        return Mapping(
-            request=MappingRequest(
-                method=HttpMethods.POST,
-                urlPathPattern=f"{self.base_url}/oauth2/token/?",
-                bodyPatterns=[
-                    {
-                        "matchesJsonPath": f"$[?(@.refresh_token == '{self.config.TOMAN_COBANK_FIXED_REFRESH_TOKEN}')]"
-                    }
-                ],
-            ),
-            response=MappingResponse(
-                status=200,
-                headers={"Content-Type": "application/json"},
-                jsonBody={
-                    "access_token": f"{self.config.TOMAN_COBANK_FIXED_ACCESS_TOKEN}",
-                    "expires_in": 86400,
-                    "token_type": "Bearer",
-                    "scope": "settlement.single.submit settlement.single.verify",
-                    "refresh_token": f"{self.config.TOMAN_COBANK_FIXED_REFRESH_TOKEN}",
-                },
-            ),
-        )
+                ),
+            )
+        elif type == "refresh":
+            return Mapping(
+                request=MappingRequest(
+                    method=HttpMethods.POST,
+                    urlPathPattern=f"{self.base_url}/oauth2/token/?",
+                    bodyPatterns=[
+                        {
+                            "matchesJsonPath": f"$[?(@.refresh_token == '{self.config.TOMAN_COBANK_FIXED_REFRESH_TOKEN}')]"
+                        }
+                    ],
+                ),
+                response=MappingResponse(
+                    status=200,
+                    headers={"Content-Type": "application/json"},
+                    jsonBody={
+                        "access_token": f"{self.config.TOMAN_COBANK_FIXED_ACCESS_TOKEN}",
+                        "expires_in": 86400,
+                        "token_type": "Bearer",
+                        "scope": "settlement.single.submit settlement.single.verify",
+                        "refresh_token": f"{self.config.TOMAN_COBANK_FIXED_REFRESH_TOKEN}",
+                    },
+                ),
+            )
 
     def account(self, response: PaginationSchema[Statement] = None):
         return Mapping(
@@ -85,7 +84,7 @@ class CobankTomanWiremockManager(WiremockManager):
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=response.to_dict(),
+                jsonBody=response.to_dict() if response is not None else None,
             ),
         )
 
@@ -105,7 +104,7 @@ class CobankTomanWiremockManager(WiremockManager):
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=response.to_dict(),
+                jsonBody=response.to_dict() if response is not None else None,
             ),
         )
 

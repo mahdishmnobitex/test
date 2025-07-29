@@ -96,7 +96,11 @@ class CobankJibitWiremockManager(WiremockManager):
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=[account.__dict__ for account in accounts] or [],
+                jsonBody=(
+                    [account.__dict__ for account in accounts]
+                    if accounts is not None
+                    else None
+                ),
             ),
         )
 
@@ -118,7 +122,7 @@ class CobankJibitWiremockManager(WiremockManager):
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=response.to_dict(),
+                jsonBody=response.to_dict() if response is not None else None,
             ),
         )
 
@@ -138,6 +142,8 @@ class CobankJibitWiremockManager(WiremockManager):
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=[card.__dict__ for card in cards] or [],
+                jsonBody=(
+                    [card.__dict__ for card in cards] if cards is not None else None
+                ),
             ),
         )
