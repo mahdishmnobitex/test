@@ -40,6 +40,11 @@ To run this project, you will need to add the following data to your _config.jso
 `OTP_TOKEN`: your 2FA secret code (you can obtain it from admin panel)
 
 
+# WireMock Config
+    To run this project, you will need to add the following wiremock data to your wiremock_config.json.
+    You can find the sample of this config file in wiremock_confing.json.sample
+
+
 ## Few words from the authors
 
 We trust you have received the usual onboarding from the project maintainers.
