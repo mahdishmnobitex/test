@@ -742,15 +742,17 @@ class PaymanPayResponse:
     commission_amount: Decimal = 0  # تراکنش کارمزد
     status: PaymanPayTransactionStatus = PaymanPayTransactionStatus.SUCCEED.value
     # وضعیت تراکنش (Enum Status جدول)
-    details: PaymanPayDetail = None
+    details: List[PaymanPayDetail] = None
 
     def __post_init__(self):
         if self.details is None:
-            self.details = PaymanPayDetail(
-                reference_id=self.reference_id,
-                transaction_time=self.transaction_time,
-                status=self.status,
-            ).__dict__
+            self.details = [
+                PaymanPayDetail(
+                    reference_id=self.reference_id,
+                    transaction_time=self.transaction_time,
+                    status=self.status,
+                ).__dict__
+            ]
 
 
 @dataclass
@@ -761,7 +763,9 @@ class PaymanPayDetail:
     trace_id: str = "{{jsonPath request.body '$.trace_id'}}"  # From request
     amount: Decimal = "{{jsonPath request.body '$.amount'}}"  # Total amount
     transaction_time: datetime = None  # تراکنش زمان (Epoch تبدیل به datetime)
-    transaction_detail_type: TransactionType = TransactionType.NORMAL.value  # e.g., MAIN
+    transaction_detail_type: TransactionType = (
+        TransactionType.NORMAL.value
+    )  # e.g., MAIN
     status: PaymanPayTransactionStatus = None  # Enum
 
 
