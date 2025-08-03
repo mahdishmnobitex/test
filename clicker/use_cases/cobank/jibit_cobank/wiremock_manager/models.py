@@ -1,7 +1,7 @@
 from enum import Enum
 from typing import List, Optional, Generic, TypeVar, Dict
 from dataclasses import dataclass, field
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from decimal import Decimal
 from uuid import uuid4
 import random
@@ -186,21 +186,25 @@ class Card:
 
 @dataclass
 class AugmentedStatement:
-    referenceNumber: str = field(default_factory=lambda: str(uuid4()))
+    referenceNumber: str = field(default_factory=lambda: str(uuid4()))  #
     accountIban: str = ""
-    bankReferenceNumber: str = ""
+    bankReferenceNumber: str = ""  #
     bankTransactionId: str = ""
     bankTrackingCode: str = ""
     balance: int = 0
-    timestamp: Optional[datetime] = ""
-    creditAmount: int = 0
+    timestamp: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+    creditAmount: int = 0  #
     debitAmount: int = 0
     rawData: str = ""
     bankDescription: str = ""
-    sourceIdentifier: str = ""
+    sourceIdentifier: str = ""  # اگه شماره
     destinationIdentifier: str = ""
-    sourceIban: str = ""
-    destinationIban: str = ""
+    sourceIban: str = ""  # user
+    destinationIban: str = ""  #
     sourceName: str = ""
     destinationName: str = ""
     payId: str = ""
@@ -213,4 +217,8 @@ class AugmentedStatement:
     refundTrackId: str = ""
     relatedStatementRecord: str = ""
     feeAmount: int = 0
-    createdAt: Optional[datetime] = ""
+    createdAt: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )

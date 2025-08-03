@@ -15,6 +15,7 @@ from typing import List, Optional
 
 
 class CobankJibitWiremockManager(WiremockManager):
+    DEFAULT_PAGINATION = PaginationSchema()
     def __init__(self):
         super().__init__()
         self.jibit_auth = {
@@ -90,7 +91,7 @@ class CobankJibitWiremockManager(WiremockManager):
         return Mapping(
             request=MappingRequest(
                 method=HttpMethods.GET,
-                urlPathPattern=f"{self.base_url}/v1/accounts",
+                urlPathPattern=f"{self.base_url}/v1/accounts/?",
                 headers={"Authorization": self.jibit_auth},
             ),
             response=MappingResponse(
@@ -99,7 +100,7 @@ class CobankJibitWiremockManager(WiremockManager):
                 jsonBody=(
                     [account.__dict__ for account in accounts]
                     if accounts is not None
-                    else None
+                    else []
                 ),
             ),
         )
@@ -122,7 +123,11 @@ class CobankJibitWiremockManager(WiremockManager):
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=response.to_dict() if response is not None else None,
+                jsonBody=(
+                    response.to_dict()
+                    if response is not None
+                    else DEFAULT_PAGINATION.to_dict()
+                ),
             ),
         )
 
@@ -143,7 +148,7 @@ class CobankJibitWiremockManager(WiremockManager):
                 status=200,
                 headers={"Content-Type": "application/json"},
                 jsonBody=(
-                    [card.__dict__ for card in cards] if cards is not None else None
+                    [card.__dict__ for card in cards] if cards is not None else [None]
                 ),
             ),
         )

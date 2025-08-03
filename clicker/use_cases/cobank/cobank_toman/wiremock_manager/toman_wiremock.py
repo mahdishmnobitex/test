@@ -1,5 +1,4 @@
-from clicker.client.wiremock_manager import WiremockManager, WireMockEnv
-from typing import Tuple
+from clicker.client.wiremock_manager import WiremockManager
 from wiremock.client import (
     Mapping,
     MappingRequest,
@@ -15,7 +14,9 @@ from clicker.use_cases.cobank.cobank_toman.wiremock_manager.models import (
 from typing import Literal
 
 
+
 class CobankTomanWiremockManager(WiremockManager):
+    DEFAULT_PAGINATION = PaginationSchema()
     def __init__(self):
         super().__init__()
         self.toman_auth = {
@@ -84,7 +85,11 @@ class CobankTomanWiremockManager(WiremockManager):
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=response.to_dict() if response is not None else None,
+                jsonBody=(
+                    response.to_dict()
+                    if response is not None
+                    else DEFAULT_PAGINATION.to_dict()
+                ),
             ),
         )
 
@@ -96,15 +101,19 @@ class CobankTomanWiremockManager(WiremockManager):
                 method=HttpMethods.GET,
                 urlPathPattern=(
                     f"{self.base_url}/account/[0-9]+/statement/?"
-                    if account_id
-                    else f"{self.base_url}/account/f{account_id}/statement/?"
+                    if account_id is None
+                    else f"{self.base_url}/account/{account_id}/statement/?"
                 ),
                 headers={"Authorization": self.toman_auth},
             ),
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=response.to_dict() if response is not None else None,
+                jsonBody=(
+                    response.to_dict()
+                    if response is not None
+                    else DEFAULT_PAGINATION.to_dict()
+                ),
             ),
         )
 
@@ -114,7 +123,6 @@ class CobankTomanWiremockManager(WiremockManager):
         account_id: str = None,
         statement_id: str = None,
     ) -> Mapping:
-        # respones schema can be check with revertResponse to be
         return Mapping(
             request=MappingRequest(
                 method=HttpMethods.POST,

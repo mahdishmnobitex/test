@@ -1,5 +1,11 @@
 import json
-from wiremock.client import Mappings, Mapping
+from wiremock.client import (
+    Mappings,
+    Mapping,
+    MappingRequest,
+    MappingResponse,
+    HttpMethods,
+)
 from wiremock.constants import Config
 import os
 import base64
@@ -40,6 +46,22 @@ class WiremockManager(Mappings):
             ):
                 ids.append(m.get("id"))
         return ids
+
+    def generic_permission_denied(self) -> Mapping:
+        self.add_mapping(
+            Mapping(
+                priority=100,
+                request=MappingRequest(
+                    method=HttpMethods.ANY,
+                    urlPattern=".*",
+                ),
+                response=MappingResponse(
+                    status=400,
+                    headers={"Content-Type": "application/json"},
+                    jsonBody={"message": "Permission denied!!"},
+                ),
+            )
+        )
 
 
 class WireMockEnv(BaseModel):

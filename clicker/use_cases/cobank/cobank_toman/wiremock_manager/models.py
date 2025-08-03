@@ -6,12 +6,11 @@ from typing import (
     TypeVar,
 )
 from dataclasses import dataclass, field
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from decimal import Decimal
 from uuid import uuid4
 import random
 from dataclasses import dataclass, field, asdict
-
 
 
 class BankID(Enum):
@@ -133,10 +132,20 @@ class Transfer:
 
 @dataclass
 class Statement:
+    id: int = field(default_factory=lambda: random.randint(10000000, 1000000000))
     amount: Decimal = field(default_factory=lambda: 0)
     side: bool = False
     tracing_number: str = ""
-    transaction_datetime: Optional[datetime] = ""
+    transaction_datetime: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+    created_at: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
     payment_id: str = field(default_factory=lambda: str(uuid4()))
     source_account: str = ""
     source_iban: str = ""
