@@ -1,4 +1,4 @@
-from clicker.client.wiremock_manager import WiremockManager, WireMockEnv
+from clicker.client.wiremock_manager import WiremockManager
 from wiremock.client import (
     Mapping,
     MappingRequest,

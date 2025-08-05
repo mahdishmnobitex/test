@@ -5,7 +5,7 @@ from wiremock.client import (
     MappingResponse,
     HttpMethods,
 )
-from clicker.use_cases.cobank.cobank_toman.wiremock_manager.models import (
+from clicker.use_cases.cobank.toman_cobank.wiremock_manager.models import (
     RevertResponse,
     PaginationSchema,
     BankAccount,

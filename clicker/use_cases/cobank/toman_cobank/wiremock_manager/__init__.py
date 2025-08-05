@@ -1,4 +1,4 @@
-from clicker.use_cases.cobank.cobank_toman.wiremock_manager.toman_wiremock import CobankTomanWiremockManager
+from clicker.use_cases.cobank.toman_cobank.wiremock_manager.toman_wiremock import CobankTomanWiremockManager
 
 t = CobankTomanWiremockManager()
 t.add_mapping(t.oauth2_token('access'))
