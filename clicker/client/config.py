@@ -1,7 +1,8 @@
 import os
 from enum import Enum
-from pydantic import BaseModel, EmailStr, ValidationError
+from pydantic import BaseModel, EmailStr, ValidationError, computed_field
 import json
+from urllib.parse import urlparse
 
 
 class Environment(str, Enum):
@@ -14,6 +15,23 @@ class Config(BaseModel):
     EMAIL: EmailStr
     PASSWORD: str
     OTP_TOKEN: str
+    REQ_ADMIN: bool = False
+
+
+class AdminConfig(BaseModel):
+    SESSIONID: str
+    CSRFTOKEN: str
+    ADMIN_BASE_URL: str
+
+    @computed_field
+    @property
+    def domain(self) -> str:
+        return urlparse(self.base_url).hostname
+
+    @computed_field
+    @property
+    def rows(self) -> int:
+        return 100
 
 
 def get_base_url(env: str):
@@ -28,32 +46,48 @@ def get_base_url(env: str):
         )
 
     if env == "testnet":
-        return "https://testnetapi.nobitex.ir"
+        return "https://testnetapiv2.nobitex.ir"
 
     elif env == "mainnet":
-        return "https://api.nobitex.ir"
+        return "https://apiv2.nobitex.ir"
     else:
         raise ValueError(
             "Invalid environment. Allowed environment are 'testnet' and 'mainnet'."
         )
 
 
-def get_config() -> Config:
+def _config(config_file) -> Config | AdminConfig:
     """
     Retrieves config and returns them as a Config object.
 
     Raises:
         ValueError: If any of the required environment variables are not set.
     """
-    if not os.path.exists("config.json"):
-        raise FileNotFoundError(f"Configuration file 'config.json' not found.")
+    valid_configs = ["config.json", "admin_config.json"]
+    if config_file not in valid_configs:
+        raise ValueError(
+            f"Invalid config file. Allowed config files are {valid_configs}"
+        )
+    if not os.path.exists(config_file):
+        raise FileNotFoundError(f"Configuration file {config_file} not found.")
 
-    with open("config.json", "r") as file:
+    with open(config_file, "r") as file:
         config_data = json.load(file)
 
     try:
-        config = Config(**config_data)
+        if config_file == "config.json":
+            config = Config(**config_data)
+        else:
+            config = AdminConfig(**config_data)
     except ValidationError as e:
         raise ValueError(f"Invalid configuration: {e}")
 
     return config
+
+
+def get_config() -> Config:
+    return _config("config.json")
+
+
+def get_admin_config() -> AdminConfig:
+    return _config("admin_config.json")

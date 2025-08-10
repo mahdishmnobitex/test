@@ -2,7 +2,7 @@ from setuptools import setup, find_packages
 
 setup(
     name="clicker",
-    version="0.3",
+    version="0.4",
     author="Nobitex/QA",
     author_email="Support@nobitex.ir",
     description="Nobitex/QA Framework",

@@ -5,13 +5,26 @@ import time
 from requests import Session
 from loguru import logger
 from .schema.api_client import ApiCallParams
-from .config import get_config, get_base_url
+from .config import get_config, get_base_url, get_admin_config
 from json import JSONDecodeError
 from typing import Any, Optional, Dict, Literal
 import json
 from urllib.parse import urlparse
 from jsonschema import validate, ValidationError
 from genson import SchemaBuilder
+from bs4 import BeautifulSoup
+import sqlglot
+from sqlglot import exp
+
+_SQL_FORBID_NODES = (
+    exp.Insert,
+    exp.Update,
+    exp.Delete,
+    exp.Create,
+    exp.Drop,
+    exp.Alter,
+)
+_SQL_MAX_LIMIT = 100
 
 
 class SingletonMixin(object):
@@ -42,17 +55,17 @@ class ApiCall(SingletonMixin):
 
     def __init__(self):
         config = get_config()
-        self.env = config.ENVIRONMENT
-        self.base_url = get_base_url(self.env)
-        self.email = config.EMAIL
-        self.password = config.PASSWORD
-        self.otp_token = config.OTP_TOKEN
-        self.token = None
-        self.session = Session()
+        self._env = config.ENVIRONMENT
+        self._base_url = get_base_url(self._env)
+        self._email = config.EMAIL
+        self._password = config.PASSWORD
+        self._otp_token = config.OTP_TOKEN
+        self._token = None
+        self._session = Session()
         current_dir = os.path.dirname(os.path.abspath(__file__))
-        self.schema_dir = os.path.join(current_dir, "api_schemas")
-        if not os.path.exists(self.schema_dir):
-            os.makedirs(self.schema_dir)
+        self._schema_dir = os.path.join(current_dir, "api_schemas")
+        if not os.path.exists(self._schema_dir):
+            os.makedirs(self._schema_dir)
 
         if not ApiCall._is_logger_configured:
             if not os.path.exists("logs"):
@@ -64,12 +77,27 @@ class ApiCall(SingletonMixin):
             ApiCall._is_logger_configured = True
         self.logger = logger
 
+        if config.REQ_ADMIN:
+            self._admin_config = get_admin_config()
+            self._admin_session = Session()
+            self._admin_session.cookies.set(
+                "sessionid",
+                self._admin_config.SESSIONID,
+                domain=self._admin_config.domain,
+            )
+            self._admin_session.cookies.set(
+                "csrftoken",
+                self._admin_config.CSRFTOKEN,
+                domain=self._admin_config.domain,
+            )
+            self._admin_csrfmiddlewaretoken = None
+
     def _get_schema_path(self, url: str, method: str) -> str:
         """Generate a unique filename for each endpoint and method combination."""
         parsed_url = urlparse(url)
         path = parsed_url.path
         clean_url = path.split("?")[0].replace("/", "_").strip("_")
-        return os.path.join(self.schema_dir, f"{method}_{clean_url}.json")
+        return os.path.join(self._schema_dir, f"{method}_{clean_url}.json")
 
     @staticmethod
     def _generate_schema(data: Dict[str, Any]) -> Dict[str, Any]:
@@ -223,8 +251,8 @@ class ApiCall(SingletonMixin):
 
         """
         start = time.monotonic()
-        url = self.base_url + url
-        response = self.session.request(
+        url = self._base_url + url
+        response = self._session.request(
             method=method,
             url=url,
             data=body,
@@ -251,12 +279,11 @@ class ApiCall(SingletonMixin):
 
         if not login_request:
             self.log("info", str(response_body))
-        if validate_schema and type(res_body) is dict:
-            self._validate_response(url, method, res_body)
 
         response_object = Response(
             response.status_code, res_body, res_headers, response_time
         )
+
         if assertion:
             try:
                 self._assert_api_response(
@@ -269,6 +296,10 @@ class ApiCall(SingletonMixin):
             except AssertionError as e:
                 self.log("error", f"API assertion failed. {e}")
                 raise e
+
+        if validate_schema and type(res_body) is dict:
+            self._validate_response(url, method, res_body)
+
         return response_object
 
     def _generate_otp(self) -> str:
@@ -278,7 +309,7 @@ class ApiCall(SingletonMixin):
         Returns:
             str: The generated one-time password.
         """
-        secret = self.otp_token
+        secret = self._otp_token
         totp = pyotp.TOTP(secret, interval=30, digits=6)
         otp = totp.now()
         return otp
@@ -318,8 +349,8 @@ class ApiCall(SingletonMixin):
         Raises:
         - Exception: If failed to get token from the API.
         """
-        username = self.email
-        password = self.password
+        username = self._email
+        password = self._password
         otp = self._generate_otp()
         req_body = {"username": username, "password": password, "captcha": "api"}
         req_headers = {"X-TOTP": otp}
@@ -336,10 +367,10 @@ class ApiCall(SingletonMixin):
         ):
             token = response.response_body["key"]
             self.token = token
-            self.session.headers.update({"Authorization": f"Token {token}"})
+            self._session.headers.update({"Authorization": f"Token {token}"})
             self.log(
                 "info",
-                f"Token retrieved for {self.email}",
+                f"Token retrieved for {self._email}",
             )
         else:
             self.log(
@@ -372,4 +403,139 @@ class ApiCall(SingletonMixin):
 
     def teardown(self) -> None:
         self._logout()
-        self.log("info", f"Logged out for {self.email}")
+        self.log("info", f"Logged out for {self._email}")
+
+    def _get_initial_token(self) -> str:
+        url = self._admin_config.base_url
+        resp = self._admin_session.get(url)
+        resp.raise_for_status()
+        token = self._parse_csrf(resp.text)
+        if token:
+            self._admin_csrfmiddlewaretoken = token
+        else:
+            raise ValueError("Failed to get csrfmiddlewaretoken token")
+        return self._admin_csrfmiddlewaretoken
+
+    @staticmethod
+    def _parse_csrf(html: str) -> str | None:
+        soup = BeautifulSoup(html, "html.parser")
+        tag = soup.find("input", {"name": "csrfmiddlewaretoken", "type": "hidden"})
+        return tag["value"] if tag else None
+
+    @staticmethod
+    def _parse_table(html: str) -> list[dict]:
+        soup = BeautifulSoup(html, "html.parser")
+        headers = []
+        thead = soup.find("thead", class_="data-headers")
+        if thead:
+            for tr in thead.find_all("tr"):
+                if not tr.get("class"):
+                    for th in tr.find_all("th", class_="preview-header"):
+                        if "counter" in (th.get("class") or []):
+                            continue
+                        span = th.find("span")
+                        if span:
+                            headers.append(span.get_text(strip=True))
+                    break
+        if not headers:
+            return []
+
+        rows = []
+        for tr in soup.select("tbody > tr.data-row"):
+            tds = tr.find_all("td")[1:]
+            values = [td.get_text(strip=True) for td in tds[: len(headers)]]
+            rows.append(dict(zip(headers, values)))
+        return rows
+
+    def execute_sql_query(
+        self,
+        sql: str,
+    ) -> list[dict]:
+        """
+        Submit a SQL query, update CSRF token, and return parsed table data.
+
+        Returns:
+            A list of dictionaries mapping column names to cell values.
+
+        Raises:
+            ValueError: If the CSRF token cannot be retrieved.
+            ValueError: If SQL query is not valid.
+        """
+        _validate_sql_query(sql)
+        if self._admin_csrfmiddlewaretoken is None:
+            self._get_initial_token()
+
+        url = self._admin_config.base_url
+        data = {
+            "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
+            "database_connection": 1,
+            "sql": sql,
+            "title": "Playground Query",
+        }
+        headers = {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "Origin": self._admin_config.domain,
+        }
+        params = {"rows": self._admin_config.rows}
+        resp = self._admin_session.request(
+            url=url, method="POST", data=data, params=params, headers=headers
+        )
+        resp.raise_for_status()
+
+        # Update the csrfmiddlewaretoken for the next request
+        new_token = self._parse_csrf(resp.text)
+        if new_token:
+            self._admin_csrfmiddlewaretoken = new_token
+        else:
+            raise ValueError("Failed to get csrfmiddlewaretoken token")
+        res_text = resp.text
+        return self._parse_table(res_text)
+
+
+def _validate_sql_query(query: str, *, dialect: str = "postgres") -> None:
+    """
+    Validates an SQL query against specific rules and constraints, ensuring it adheres
+    to requirements such as statement type, table usage, column usage, and presence of
+    a numeric LIMIT clause. The function is designed to enforce these restrictions,
+    particularly within the context of SELECT queries.
+
+    Args:
+        query (str): The SQL query string to be validated.
+        dialect (str, optional): The SQL dialect used for query parsing. Defaults to "postgres".
+
+    Raises:
+        ValueError: Raised if the query contains multiple statements.
+        ValueError: Raised if the query is not a SELECT statement or SELECT nested within CTEs.
+        ValueError: Raised if the query contains disallowed SQL nodes (e.g., DML/DDL).
+        ValueError: Raised if the query includes wildcard column selection (`SELECT *`).
+        ValueError: Raised if the query does not include a LIMIT clause or if the LIMIT clause
+                    exceeds the specified maximum limit.
+        ValueError: Raised if the LIMIT clause contains a non-numeric literal.
+    """
+    # Parse (and ensure the query is a single statement)
+    statements = sqlglot.parse(query, read=dialect)
+    if len(statements) != 1:
+        raise ValueError("Only a single SQL statement is allowed.")
+
+    tree = statements[0]
+    # Statement kind checks
+    if not isinstance(tree, exp.Select):
+        if not (isinstance(tree, exp.With) and isinstance(tree.this, exp.Select)):
+            raise ValueError("Only SELECT queries are allowed.")
+    if any(tree.find(node) for node in _SQL_FORBID_NODES):
+        raise ValueError("DML/DDL statements are forbidden.")
+
+    # Disallow wildcard
+    if tree.find(exp.Star):
+        raise ValueError("SELECT * is not allowed. List columns explicitly.")
+
+    # Enforce a LIMIT
+    limit = tree.args.get("limit")
+    if limit is None:
+        raise ValueError(f"LIMIT is required and must be <= {_SQL_MAX_LIMIT}.")
+    try:
+        n = int(limit.expression.this)
+    except Exception:
+        raise ValueError("LIMIT must be a numeric literal.")
+    if n > _SQL_MAX_LIMIT:
+        raise ValueError(f"LIMIT too large: {n} > {_SQL_MAX_LIMIT}.")
