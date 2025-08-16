@@ -1,17 +1,19 @@
 *** Settings ***
 Library    clicker/InitiateClicker.py
-Suite Teardown        Teardown
+Test Setup        Clear Storage    ${TEST NAME}
 
 *** Test Cases ***
 Place And Verify Sell Market Order
-    [Tags]    market order market_order
+    [Tags]    market order market_order`
     Get Spot Wallets
     Get Src Dst Balance
     Calculate 6 Usdt Amount
     Add 6 Usdt Market Order    sell
-    Sleep    2    Wait for trade processor
+    Sleep    3    Wait for trade processor
     Get Done Orders
+    Get Order_Details
     Assert Added Market Order
+    Get Spot Wallets
     Get Src Dst Balance
     Assert Balances After Market Order
 
@@ -21,8 +23,10 @@ Place And Verify Buy Market Order
     Get Src Dst Balance
     Calculate 6 Usdt Amount
     Add 6 Usdt Market Order    buy
-    Sleep    2    Wait for trade processor
+    Sleep    3    Wait for trade processor
     Get Done Orders
+    Get Order_Details
     Assert Added Market Order
+    Get Spot Wallets
     Get Src Dst Balance
     Assert Balances After Market Order
