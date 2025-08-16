@@ -15,6 +15,7 @@ from genson import SchemaBuilder
 from bs4 import BeautifulSoup
 import sqlglot
 from sqlglot import exp
+from clicker.client.logger import LogMixin
 
 _SQL_FORBID_NODES = (
     exp.Insert,
@@ -27,19 +28,6 @@ _SQL_FORBID_NODES = (
 _SQL_MAX_LIMIT = 100
 
 
-class SingletonMixin(object):
-    __singleton_lock = threading.Lock()
-    __singleton_instance = None
-
-    @classmethod
-    def instance(cls):
-        if not cls.__singleton_instance:
-            with cls.__singleton_lock:
-                if not cls.__singleton_instance:
-                    cls.__singleton_instance = cls()
-        return cls.__singleton_instance
-
-
 class Response:
     def __init__(self, status_code, response_body, response_headers, response_time):
 
@@ -49,48 +37,50 @@ class Response:
         self.response_time = response_time
 
 
-class ApiCall(SingletonMixin):
+class ApiCall(LogMixin):
     ROBOT_LIBRARY_SCOPE = "GLOBAL"
-    _is_logger_configured = False
+    _instance = None
+    _lock = threading.Lock()
+
+    def __new__(cls):
+        if not cls._instance:
+            with cls._lock:
+                if not cls._instance:
+                    cls._instance = super().__new__(cls)
+                    cls._instance._initialized = False
+        return cls._instance
 
     def __init__(self):
-        config = get_config()
-        self._env = config.ENVIRONMENT
-        self._base_url = get_base_url(self._env)
-        self._email = config.EMAIL
-        self._password = config.PASSWORD
-        self._otp_token = config.OTP_TOKEN
-        self._token = None
-        self._session = Session()
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        self._schema_dir = os.path.join(current_dir, "api_schemas")
-        if not os.path.exists(self._schema_dir):
-            os.makedirs(self._schema_dir)
+        if not self._initialized:
+            self.log("DEBUG", "Initializing API handler")
+            config = get_config()
+            self._env = config.ENVIRONMENT
+            self._base_url = get_base_url(self._env)
+            self._email = config.EMAIL
+            self._password = config.PASSWORD
+            self._otp_token = config.OTP_TOKEN
+            self._token = None
+            self._session = Session()
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+            self._schema_dir = os.path.join(current_dir, "api_schemas")
+            if not os.path.exists(self._schema_dir):
+                os.makedirs(self._schema_dir)
 
-        if not ApiCall._is_logger_configured:
-            if not os.path.exists("logs"):
-                os.makedirs("logs")
-            logger.add(
-                "logs/logs.txt",
-                format="{time:YYYY-MM-DD at HH:mm:ss} || {level} || {message}",
-            )
-            ApiCall._is_logger_configured = True
-        self.logger = logger
-
-        if config.REQ_ADMIN:
-            self._admin_config = get_admin_config()
-            self._admin_session = Session()
-            self._admin_session.cookies.set(
-                "sessionid",
-                self._admin_config.SESSIONID,
-                domain=self._admin_config.domain,
-            )
-            self._admin_session.cookies.set(
-                "csrftoken",
-                self._admin_config.CSRFTOKEN,
-                domain=self._admin_config.domain,
-            )
-            self._admin_csrfmiddlewaretoken = None
+            if config.REQ_ADMIN:
+                self._admin_config = get_admin_config()
+                self._admin_session = Session()
+                self._admin_session.cookies.set(
+                    "sessionid",
+                    self._admin_config.SESSIONID,
+                    domain=self._admin_config.domain,
+                )
+                self._admin_session.cookies.set(
+                    "csrftoken",
+                    self._admin_config.CSRFTOKEN,
+                    domain=self._admin_config.domain,
+                )
+                self._admin_csrfmiddlewaretoken = None
+            self._initialized = True
 
     def _get_schema_path(self, url: str, method: str) -> str:
         """Generate a unique filename for each endpoint and method combination."""
@@ -106,13 +96,13 @@ class ApiCall(SingletonMixin):
         builder.add_object(data)
         return builder.to_schema()
 
-    def save_schema(self, endpoint: str, method: str, schema: Dict[str, Any]) -> None:
+    def _save_schema(self, endpoint: str, method: str, schema: Dict[str, Any]) -> None:
         """Save schema to a file."""
         schema_path = self._get_schema_path(endpoint, method)
         with open(schema_path, "w") as f:
             json.dump(schema, f, indent=2)
 
-    def load_schema(self, endpoint: str, method: str) -> Optional[Dict[str, Any]]:
+    def _load_schema(self, endpoint: str, method: str) -> Optional[Dict[str, Any]]:
         """Load schema from a file if it exists."""
         schema_path = self._get_schema_path(endpoint, method)
         if os.path.exists(schema_path):
@@ -124,20 +114,22 @@ class ApiCall(SingletonMixin):
         self, endpoint: str, method: str, response_data: Dict[str, Any]
     ) -> bool:
         """Validate response against a stored schema or generate and store a new one."""
-        schema = self.load_schema(endpoint, method)
+        schema = self._load_schema(endpoint, method)
 
         if schema is None:
             # First time seeing this endpoint, generate and save schema
             schema = self._generate_schema(response_data)
-            self.save_schema(endpoint, method, schema)
-            self.log("info", f"Generated new schema for {method} {endpoint}")
+            self._save_schema(endpoint, method, schema)
+            self.log(
+                "info", f"No schema found. Generated new schema for {method} {endpoint}"
+            )
             return True
 
         try:
             validate(instance=response_data, schema=schema)
             return True
         except ValidationError as e:
-            self.log("error", f"Schema validation failed {e}")
+            self.log("error", f"Schema validation failed for {endpoint} {e}")
             raise e
 
     def call(
@@ -194,7 +186,7 @@ class ApiCall(SingletonMixin):
             authentication=authentication,
             basic_auth=basic_auth,
         )
-        if authentication and self.token is None:
+        if authentication and self._token is None:
             self._get_token()
 
         response = self._make_request(
@@ -239,7 +231,8 @@ class ApiCall(SingletonMixin):
             headers (dict | None, optional): Additional headers to include in the request. Defaults to None.
             params (dict | None, optional): URL parameters to include in the request. Defaults to None.
             proxy (dict[str, str] | None, optional): Proxy settings to use for the request. Defaults to None.
-            basic_auth (tuple[str, str] | None, optional): Basic authentication credentials as a tuple of username and password. Defaults to None.
+            basic_auth (tuple[str, str] | None, optional): Basic authentication credentials
+            Defaults to None.
             login_request (bool, optional): Flag indicating if this request is a login request. Defaults to False.
             **kwargs: Additional keyword arguments that can be passed to the underlying request function.
 
@@ -276,9 +269,6 @@ class ApiCall(SingletonMixin):
             "response_body": res_body,
             "response_time": response_time,
         }
-
-        if not login_request:
-            self.log("info", str(response_body))
 
         response_object = Response(
             response.status_code, res_body, res_headers, response_time
@@ -353,7 +343,7 @@ class ApiCall(SingletonMixin):
         password = self._password
         otp = self._generate_otp()
         req_body = {"username": username, "password": password, "captcha": "api"}
-        req_headers = {"X-TOTP": otp}
+        req_headers = {"X-TOTP": otp, "User-Agent": "TraderBot/Clicker"}
         response = self._make_request(
             method="post",
             url="/auth/login/",
@@ -366,7 +356,7 @@ class ApiCall(SingletonMixin):
             and response.response_body.get("status") == "success"
         ):
             token = response.response_body["key"]
-            self.token = token
+            self._token = token
             self._session.headers.update({"Authorization": f"Token {token}"})
             self.log(
                 "info",
@@ -383,23 +373,11 @@ class ApiCall(SingletonMixin):
         """
         This method is used to destroy the token.
         """
-        if self.token:
+        if self._token:
             self.call(
                 method="post",
                 url="/auth/logout/",
             )
-
-    def log(self, level, message, **kwargs):
-        """
-        Log a message with a specific level.
-
-        Parameters:
-            level (str): The level of the log (e.g., 'info', 'debug', 'error').
-            message (str): The message to log.
-            **kwargs: Any additional data to log.
-        """
-        log_method = getattr(self.logger, level, self.logger.info)
-        log_method(message, **kwargs)
 
     def teardown(self) -> None:
         self._logout()
