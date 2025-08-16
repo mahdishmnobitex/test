@@ -65,6 +65,11 @@ class WireMockEnv(BaseModel):
     PAYMAN_DIRECT_DEBIT_CLIENTID: str
     PAYMAN_DIRECT_DEBIT_CLIENT_SECRET: str
     PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN: str
+    JIBIT_IDE_API_KEY: str
+    JIBIT_IDE_SECRET_KEY: str
+    JIBIT_IDE_FIXED_ACCESS_TOKEN: str
+    JIBIT_IDE_FIXED_REFRESH_TOKEN: str
+    JIBIT_IDE_PATH: str
 
     @staticmethod
     def get_wiremock_config():
