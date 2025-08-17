@@ -27,7 +27,7 @@ Install dependencies
 Happy testing!
 
 
-## Config
+## Configs
 
 To run this project, you will need to add the following data to your _config.json_ in the _root_ of the project:
 
@@ -37,12 +37,21 @@ To run this project, you will need to add the following data to your _config.jso
 
 `PASSWORD`: your account password
 
-`OTP_TOKEN`: your 2FA secret code (you can obtain it from admin panel)
+`OTP_TOKEN`: your 2FA secret code (you can get it from the admin panel)
 
+`REQ_ADMIN`: True if you need to run SQL Queries
 
-# WireMock Config
-    To run this project, you will need to add the following wiremock data to your wiremock_config.json.
-    You can find the sample of this config file in wiremock_confing.json.sample
+### Admin Config
+Add the following data to _admin_config.json_ file
+
+`SESSIONID`: Your admin sessionID
+
+`CSRFTOKEN`: Your admin CSFRTOKEN
+
+`ADMIN_BASE_URL`: Admin Base url
+### WireMock
+To run this project, you will need to add the following wiremock data to your wiremock_config.json. 
+You can find the sample of this config file in wiremock_confing.json.sample
 
 
 ## Few words from the authors
