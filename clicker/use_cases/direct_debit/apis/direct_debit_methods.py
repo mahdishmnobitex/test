@@ -1,8 +1,14 @@
 from clicker.client.ApiCall import ApiCall
 from datetime import datetime, timedelta
-import requests, logging
-from enum import Enum
 from .exceptions import NotFoundError, NotExecuted
+from clicker.use_cases.direct_debit.apis.models import (
+    DirectDebitPaymanStatus,
+    DirectDebitPaymanChangeStatus,
+    PaymanCreationCallbackStatus,
+)
+from clicker.client.base_service import BaseService
+import requests
+import threading
 
 """
 Guide for Payman contract attributes:
@@ -11,48 +17,23 @@ If contract_trace_id is '1' (string), then:
 - contract_payman_id is '10001' (with four zeros)
 This config is set in the Payman Wiremock server.
 """
-# todo: add beetter error  handling
 
 
-class DirectDebitPaymanStatus(Enum):
-    CREATED = "Created"
-    INITIALIZING = "Initializing"
-    ACTIVE = "Active"
-    WAITING_FOR_CONFIRM = "Waiting_for_confirm"
-    CANCELLED = "Cancelled"
-    EXPIRED = "Expired"
-    FAILED = "Failed"
-    DEACTIVE = "Deactive"
-    WAITING_FOR_UPDATE = "Waiting_for_update"
-    REPLACED = "Replaced"
+class DirectDebitPayman(BaseService):
+    instance = None
+    _lock = threading.Lock()
 
+    def __new__(cls):
+        if not cls._instance:
+            with cls._lock:
+                if not cls._instance:
+                    cls._instance = super().__new__(cls)
+                    cls._instance._initialized = False
+        return cls._instance
 
-class DirectDebitPaymanChangeStatus(Enum):
-    ACTIVE = "active"
-    DEACTIVE = "deactive"
-    CANCELLED = "cancelled"
-
-    @staticmethod
-    def map_with_payman_status(status) -> DirectDebitPaymanStatus:
-        if status == DirectDebitPaymanChangeStatus.ACTIVE.value:
-            return DirectDebitPaymanStatus.ACTIVE.value
-        elif status == DirectDebitPaymanChangeStatus.DEACTIVE.value:
-            return DirectDebitPaymanStatus.DEACTIVE.value
-        elif status == DirectDebitPaymanChangeStatus.CANCELLED.value:
-            return DirectDebitPaymanStatus.CANCELLED.value
-        pass
-
-
-class PaymanCreationCallbackStatus(Enum):
-    CREATED = "Created"
-    CANCELLED = "Cancelled"
-    INTERNAL_ERROR = "InternalError"
-    TIMEOUT = "Timeout"
-
-
-class DirectDebitPayman(ApiCall):
     def __init__(self):
         super().__init__()
+        self._initialized = True
         return
 
     def get_active_banks(self):
@@ -91,6 +72,8 @@ class DirectDebitPayman(ApiCall):
     def create_contract(
         self,
         target_contract_status: PaymanCreationCallbackStatus = PaymanCreationCallbackStatus.CREATED.value,
+        dailyMaxTransactionCount: int = 5,
+        maxTransactionAmount: int = 100000,
     ) -> str:
         bank_ids_without_contract = self.find_banks_without_contract()
         if not bank_ids_without_contract:
@@ -108,13 +91,12 @@ class DirectDebitPayman(ApiCall):
                 expected_assertion="ok",
                 body={
                     "bankId": bank_ids_without_contract[0],
-                    "dailyMaxTransactionCount": 5,
-                    "maxTransactionAmount": 100000,
+                    "dailyMaxTransactionCount": dailyMaxTransactionCount,
+                    "maxTransactionAmount": maxTransactionAmount,
                     "toDate": f"{datetime.now().date() +timedelta(days=90)}",
                 },
             )
             location = response.response_body.get("location")
-            print(location)
             if not location:
                 raise ValueError(
                     "Missing 'location' header in create contract response. WireMock may be down!"
@@ -253,6 +235,12 @@ class DirectDebitPayman(ApiCall):
             bank["id"] for bank in active_banks if bank["id"] not in contracts_bank_ids
         ]
         return bank_ids_without_contract
+
+    def cancell_all_contracts(self):
+        for payman in self.get_contracts(DirectDebitPaymanStatus.ACTIVE.value):
+            self.change_contract_status(
+                payman["id"], DirectDebitPaymanChangeStatus.CANCELLED.value
+            )
 
 
 class DirectDebitPay(ApiCall):
