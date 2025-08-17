@@ -1,10 +1,8 @@
-# logger.py
 import logging
 import threading
 from pathlib import Path
 from datetime import datetime
 from robot.libraries.BuiltIn import BuiltIn
-import sys
 
 
 class LogManager:
@@ -45,7 +43,7 @@ class LogManager:
 
         root_logger.setLevel(getattr(logging, log_level.upper()))
 
-        # formatter
+        # formatter TIME | LEVEL | SERVICE NAME | MESSAGE
         formatter = logging.Formatter(
             "%(asctime)s | %(levelname)-8s | %(name)-15s | %(message)s",
             datefmt="%Y-%m-%d %H:%M:%S",

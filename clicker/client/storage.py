@@ -155,12 +155,12 @@ class StorageMixin:
     @property
     def storage_prefix(self) -> str:
         """Get the storage prefix for this service"""
-        # Use class name as prefix to avoid collisions
+        # Use class name as a prefix to avoid collisions
         return self.__class__.__name__.lower()
 
     def store(self, key: str, value: Any) -> None:
         """
-        Store data with automatic service prefix.
+        Store data with an automatic service prefix.
 
         Example:
             In Wallet class: self.store('balance', 1000)
@@ -175,10 +175,6 @@ class StorageMixin:
         Args:
             key: The key to retrieve
             from_service: Optional service name to retrieve from another service's namespace
-
-        Example:
-            self.retrieve('balance')  # Gets 'wallet:balance' if called from Wallet
-            self.retrieve('last_order', from_service='market')  # Gets 'market:last_order'
         """
         prefix = from_service.lower() if from_service else self.storage_prefix
         return self.storage.get(key, prefix=prefix)
@@ -199,6 +195,5 @@ class StorageMixin:
     def get_stored_keys(self) -> list:
         """Get all keys stored by this service"""
         keys = self.storage.get_all_keys(prefix=self.storage_prefix)
-        # Remove prefix from keys
         prefix_len = len(self.storage_prefix) + 1
         return [k[prefix_len:] for k in keys]
