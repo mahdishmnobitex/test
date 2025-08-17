@@ -50,7 +50,6 @@ class InitiateClicker(LogMixin):
         # Check if it's in the registry
         methods = ServiceRegistry.get_all_methods()
         if name in methods:
-            # Find which service has this method
             for service in self._services.values():
                 if hasattr(service, name):
                     return getattr(service, name)

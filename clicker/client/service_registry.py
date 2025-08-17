@@ -22,7 +22,7 @@ class ServiceRegistry:
             def wrapper(self, *args, **kwargs):
                 return func(self, *args, **kwargs)
 
-            # Store the method with custom name or original name
+            # Store the method with a custom name or original name
             method_name = name or func.__name__
             cls._methods[method_name] = wrapper
             wrapper._expose_name = method_name
@@ -34,10 +34,10 @@ class ServiceRegistry:
 
     @classmethod
     def get_all_methods(cls):
-        """Returns all registered methods"""
+        """Returns all registered methods, mostly for debugging"""
         return cls._methods
 
     @classmethod
     def clear(cls):
-        """Clear registry (useful for testing)"""
+        """Clear registry"""
         cls._methods.clear()
