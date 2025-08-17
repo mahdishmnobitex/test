@@ -41,6 +41,8 @@ class WiremockManager(Mappings):
                 ids.append(m.get("id"))
         return ids
 
+    def delete_all_wiremock_mappings(self):
+        Mappings.reset_mappings()
 
 class WireMockEnv(BaseModel):
     JIBIT_COBANK_SECRET_KEY: str
