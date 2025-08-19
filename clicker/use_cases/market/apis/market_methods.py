@@ -135,29 +135,45 @@ class Market(BaseService):
         self.store("order_list", order_list)
         return order_list
 
+    def post_orders_status(self, order_id: int):
+        url = "/market/orders/status"
+        method = "post"
+        body = {"id": order_id}
+        order_status = self.call(
+            method=method,
+            url=url,
+            body=body,
+            assertion=True,
+            expected_status_code=200,
+            assertion_field="status",
+            expected_assertion="ok",
+        )
+        return order_status.response_body
+
     @ServiceRegistry.expose()
-    def calculate_6_usdt_amount(
+    def calculate_n_usdt_amount(
         self,
-        last_price: Decimal | None = None,
-        precision: int | None = None,
         final_price: Decimal = Decimal(6),
     ):
         self.get_v3_orderbook(self.test_data.get("symbol"))
-        if last_price is None:
-            last_price = self.retrieve("orderbook").last_trade_price
-        if precision is None:
-            precision = self.test_data.get("token_amount_precision")
+        last_price = self.retrieve("orderbook").last_trade_price
+        precision = self.test_data.get("token_amount_precision")
         amount = round(final_price / last_price, precision)
-        self.store("6usdt_order_amount", amount)
+        self.store("usdt_order_amount", amount)
         return amount
 
     @ServiceRegistry.expose()
-    def add_6_usdt_market_order(self, order_type: str):
+    def add_n_usdt_market_order(self, order_type: str):
+
         last_trade_price = self.retrieve("orderbook").last_trade_price
         order_type = order_type
-        order_amount = self.retrieve("6usdt_order_amount")
+        order_amount = self.retrieve("usdt_order_amount")
         src = self.test_data.get("srcCurrency")
         dst = self.test_data.get("dstCurrency")
+        self.log(
+            "info",
+            f"Adding {order_type} market order in {src}-{dst} V: {order_amount} P: {last_trade_price}",
+        )
         market_order = self.post_market_orders_add(
             price=last_trade_price,
             volume=order_amount,
@@ -218,7 +234,7 @@ class Market(BaseService):
             order_list=self.retrieve("order_list"),
             order_id=self.retrieve("order_id"),
             price=self.retrieve("orderbook").last_trade_price,
-            volume=self.retrieve("6usdt_order_amount"),
+            volume=self.retrieve("usdt_order_amount"),
             order_status="Done",
             is_market=True,
         )
@@ -272,3 +288,16 @@ class Market(BaseService):
             log_text = f"Exception: {e}"
             self.log("error", log_text)
             raise e
+
+    @ServiceRegistry.expose()
+    def check_if_order_is_matched(self, order_id: int = None):
+        self.log("debug", "Checking if order is matched")
+        if not order_id:
+            order_id = self.retrieve("order_id")
+        order_details = self.post_orders_status(order_id)
+        self.log("debug", f"Order details: {order_details}")
+        if order_details["order"]["status"] == "Done":
+            self.log("info", f"Order {order_id} is matched")
+            return True
+        self.log("info", f"Order {order_id} is not matched")
+        return False
