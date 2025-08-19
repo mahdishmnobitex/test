@@ -1,19 +1,27 @@
 *** Settings ***
-Library    clicker/InitiateClicker.py
-Test Setup        Clear Storage    ${TEST NAME}
+Library         clicker/InitiateClicker.py
+Test Setup      Clear Storage    ${TEST NAME}
+Test Template   Place And Verify Market Order
 
 *** Variables ***
-${sell_order}    sell
-${buy_order}    buy
+${AMOUNT_USDT}      6
+${TRADE_TIMEOUT_S}  30
+${STATUS_POLL_S}     1.5
 
 *** Test Cases ***
-Place And Verify Sell Market Order
-    [Tags]    market order market_order`
+Sell market order    sell
+Buy market order     buy
+
+*** Keywords ***
+Place And Verify Market Order
+    [Arguments]    ${side}
+    Set Tags    market    order    market_order    ${side}
+
     Get Spot Wallets
     Get Src Dst Balance
-    Calculate 6 Usdt Amount
-    Add 6 Usdt Market Order    ${sell_order}
-    Sleep    3    Wait for trade processor
+    Calculate N Usdt Amount    ${AMOUNT_USDT}
+    Add N Usdt Market Order    ${side}
+    Wait Until Keyword Succeeds    ${TRADE_TIMEOUT_S}s    ${STATUS_POLL_S}s    Order Should Be Matched
     Get Done Orders
     Get Order_Details
     Assert Added Market Order
@@ -21,16 +29,6 @@ Place And Verify Sell Market Order
     Get Src Dst Balance
     Assert Balances After Market Order
 
-Place And Verify Buy Market Order
-    [Tags]    market order market_order
-    Get Spot Wallets
-    Get Src Dst Balance
-    Calculate 6 Usdt Amount
-    Add 6 Usdt Market Order    ${buy_order}
-    Sleep    3    Wait for trade processor
-    Get Done Orders
-    Get Order_Details
-    Assert Added Market Order
-    Get Spot Wallets
-    Get Src Dst Balance
-    Assert Balances After Market Order
+Order Should Be Matched
+    ${is_matched}=    Check If Order Is Matched
+    Should Be True    ${is_matched}
