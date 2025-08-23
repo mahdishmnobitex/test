@@ -200,8 +200,12 @@ class ApiCall(LogMixin):
             expected_status_code,
             assertion_field,
             expected_assertion,
-            schema_validation=schema_validation,
+            validate_schema=schema_validation,
             **kwargs,
+        )
+        self.log(
+            "debug",
+            f"API Call: {method} {url} - Response Time: {response.response_time} - {response.status_code} - {response.response_body}",
         )
         return response
 

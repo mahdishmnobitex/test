@@ -17,17 +17,19 @@ Place And Verify Market Order
     [Arguments]    ${side}
     Set Tags    market    order    market_order    ${side}
 
-    Get Spot Wallets
-    Get Src Dst Balance
+    Get Wallets Balances
     Calculate N Usdt Amount    ${AMOUNT_USDT}
     Add N Usdt Market Order    ${side}
     Wait Until Keyword Succeeds    ${TRADE_TIMEOUT_S}s    ${STATUS_POLL_S}s    Order Should Be Matched
     Get Done Orders
     Get Order_Details
     Assert Added Market Order
+    Get Wallets Balances
+    Assert Balances After Market Order
+
+Get Wallets Balances
     Get Spot Wallets
     Get Src Dst Balance
-    Assert Balances After Market Order
 
 Order Should Be Matched
     ${is_matched}=    Check If Order Is Matched

@@ -1,0 +1,188 @@
+{
+  "$schema": "http://json-schema.org/schema#",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string"
+    },
+    "srcWallet": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "balance": {
+          "type": "string"
+        },
+        "blockedBalance": {
+          "type": "string"
+        },
+        "activeBalance": {
+          "type": "string"
+        },
+        "rialBalance": {
+          "type": "integer"
+        },
+        "rialBalanceSell": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string"
+        },
+        "depositAddress": {
+          "type": "null"
+        },
+        "depositTag": {
+          "type": "null"
+        },
+        "depositInfo": {
+          "type": "object",
+          "properties": {
+            "TRX": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "null"
+                },
+                "tag": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "address",
+                "tag"
+              ]
+            },
+            "ETH": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "null"
+                },
+                "tag": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "address",
+                "tag"
+              ]
+            },
+            "MATIC": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "null"
+                },
+                "tag": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "address",
+                "tag"
+              ]
+            },
+            "ARB": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "null"
+                },
+                "tag": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "address",
+                "tag"
+              ]
+            },
+            "BSC": {
+              "type": "object",
+              "properties": {
+                "address": {
+                  "type": "null"
+                },
+                "tag": {
+                  "type": "null"
+                }
+              },
+              "required": [
+                "address",
+                "tag"
+              ]
+            }
+          },
+          "required": [
+            "ARB",
+            "BSC",
+            "ETH",
+            "MATIC",
+            "TRX"
+          ]
+        }
+      },
+      "required": [
+        "activeBalance",
+        "balance",
+        "blockedBalance",
+        "currency",
+        "depositAddress",
+        "depositInfo",
+        "depositTag",
+        "id",
+        "rialBalance",
+        "rialBalanceSell",
+        "type"
+      ]
+    },
+    "dstWallet": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string"
+        },
+        "balance": {
+          "type": "string"
+        },
+        "blockedBalance": {
+          "type": "string"
+        },
+        "activeBalance": {
+          "type": "string"
+        },
+        "rialBalance": {
+          "type": "integer"
+        },
+        "rialBalanceSell": {
+          "type": "integer"
+        },
+        "type": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "activeBalance",
+        "balance",
+        "blockedBalance",
+        "currency",
+        "id",
+        "rialBalance",
+        "rialBalanceSell",
+        "type"
+      ]
+    }
+  },
+  "required": [
+    "dstWallet",
+    "srcWallet",
+    "status"
+  ]
+}
