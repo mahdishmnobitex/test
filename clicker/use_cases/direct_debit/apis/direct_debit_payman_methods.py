@@ -4,11 +4,15 @@ from clicker.use_cases.direct_debit.apis.models import (
     DirectDebitPaymanStatus,
     DirectDebitPaymanChangeStatus,
     PaymanCreationCallbackStatus,
+    Contract,
+    Bank,
 )
+from clicker.client.wiremock_manager import WireMockEnv
 from clicker.client.base_service import BaseService
 from clicker.test_data.test_data import TestData
 import requests
 import threading
+import time
 
 """
 Guide for Payman contract attributes:
@@ -35,6 +39,7 @@ class DirectDebitPayman(BaseService):
         super().__init__()
         self._initialized = True
         self._check_and_read_test_data_fixture()
+        self.app_base_url = WireMockEnv.get_wiremock_config().NOBITEX_TESTNET_BASEURL
         return
 
     def _check_and_read_test_data_fixture(self):
@@ -62,10 +67,12 @@ class DirectDebitPayman(BaseService):
             self.log("ERROR", f"Failed to call Get Active Banks API. {e}")
 
     def _get_contracts(
-        self, status: DirectDebitPaymanStatus = DirectDebitPaymanStatus.ACTIVE.value
+        self,
+        status: DirectDebitPaymanStatus = None,
+        id: int = None,
     ):
         try:
-            return self.call(
+            contracts = self.call(
                 method="get",
                 url="/direct-debit/contracts",
                 assertion=True,
@@ -75,24 +82,20 @@ class DirectDebitPayman(BaseService):
                 params={"status": status},
                 authentication=True,
             ).response_body["contracts"]
+
+            return (
+                [c for c in contracts if c["id"] == id] if id is not None else contracts
+            )
         except Exception as e:
             self.log("ERROR", f"Failed to call Get Contracts API. {e}")
             raise
 
     def _create_contract(
         self,
-        target_contract_status: PaymanCreationCallbackStatus = PaymanCreationCallbackStatus.CREATED.value,
-        dailyMaxTransactionCount: int = 5,
-        maxTransactionAmount: int = 100000,
+        contract: Contract,
     ) -> str:
-        bank_ids_without_contract = self._find_banks_without_contract()
-        if not bank_ids_without_contract:
-            raise NotFoundError(
-                field="Active Bank",
-                message="No active bank without a contract was found to create a new contract.",
-            )
         try:
-            response = self.call(
+            contract.callback_creation_location = self.call(
                 method="post",
                 url="/direct-debit/contracts/create",
                 assertion=True,
@@ -100,14 +103,13 @@ class DirectDebitPayman(BaseService):
                 assertion_field="status",
                 expected_assertion="ok",
                 body={
-                    "bankId": bank_ids_without_contract[0],
-                    "dailyMaxTransactionCount": dailyMaxTransactionCount,
-                    "maxTransactionAmount": maxTransactionAmount,
-                    "toDate": f"{datetime.now().date() +timedelta(days=90)}",
+                    "bankId": contract.bank.id,
+                    "dailyMaxTransactionCount": contract.dailyMaxTransactionCount,
+                    "maxTransactionAmount": contract.maxTransactionAmount,
+                    "toDate": contract.expiresAt,
                 },
-            )
-            location = response.response_body.get("location")
-            if not location:
+            ).response_body.get("location")
+            if not contract.callback_creation_location:
                 raise ValueError(
                     "Missing 'location' header in create contract response. WireMock may be down!"
                 )
@@ -115,38 +117,41 @@ class DirectDebitPayman(BaseService):
             self.log("ERROR", f"Failed to call Create Contract API. {e}")
             raise
 
-        try:
-            callback_url = self._payman_page_parser(requests.get(location).text)
-        except ValueError as e:
-            self.log("WARNING", f"Wiremock create contract page may not exist: {e}")
-            callback_url = {}
-        except Exception as e:
-            self.log("ERROR", f"Failed to parse payman page. {e}")
-            raise
+        self._select_contract_callback_creation_status(contract)
+        self._fetch_contract_id(contract)
+        contract.status = PaymanCreationCallbackStatus.map_with_payman_status(
+            contract.callback_creation_status
+        )
 
+        time.sleep(0.3)
+
+    def _select_contract_callback_creation_status(
+        self,
+        contract: Contract,
+    ):
         try:
-            callback = callback_url.get(target_contract_status)
-            if not callback:
-                raise ValueError(
-                    f"No callback URL found for status '{target_contract_status}'"
-                )
+            callback_url = self._payman_page_parser(
+                requests.get(contract.callback_creation_location).text
+            )
+            contract.trace_id = callback_url.get("trace_id")
+            contract.contractCode = f"{callback_url.get('trace_id')}000"
+            contract.callback_creation_url = callback_url.get(
+                contract.callback_creation_status
+            )
+            contract.contract_payman_id = f"{contract.contractCode}1"
+            for b in self.direct_debit_banks:
+                if b.get("id") == contract.bank.id:
+                    contract.bank.bankID = b.get("bankID")
+                    contract.bank.bankName = b.get("bankName")
+
             self.call(
                 method="get",
-                url=callback,
+                url=contract.callback_creation_url,
                 assertion=True,
                 expected_status_code=200,
             )
         except Exception as e:
             self.log("ERROR", f"Contract creation callback failed. {e}")
-            raise
-
-        try:
-            trace_id = callback_url.get("trace_id")
-            if not trace_id:
-                raise ValueError("trace_id missing in callback_url")
-            return self._fetch_contract_id(trace_id, target_contract_status)
-        except Exception as e:
-            self.log("ERROR", f"Failed to fetch contract ID. {e}")
             raise
 
     def _change_contract_status(
@@ -190,23 +195,21 @@ class DirectDebitPayman(BaseService):
                 message="Unexpected response structure or failure in validation.",
             )
 
-    def _fetch_contract_id(
-        self, trace_id: str, expected_status: DirectDebitPaymanStatus = None
-    ) -> int:
+    def _fetch_contract_id(self, contract: Contract) -> int:
         for attempt in range(3):
             try:
-
-                contracts = self._get_contracts(expected_status)
-                for contract in contracts:
-                    if contract.get("contractCode") == f"{trace_id}000":
-                        return contract["id"]
+                contracts = self._get_contracts()
+                for c in contracts:
+                    if c.get("contractCode") == contract.contractCode:
+                        contract.id = c.get("id")
+                        return
             except Exception as e:
                 self.log(
                     "WARNING", f"Attempt {attempt + 1}: Failed to fetch contracts. {e}"
                 )
-
+            time.sleep(0.1)
         raise ValueError(
-            f"Contract with trace ID '{trace_id}' not found or not created."
+            f"Contract with trace ID '{contract.trace_id}' not found or not created."
         )
 
     def _payman_page_parser(self, html):
@@ -229,13 +232,13 @@ class DirectDebitPayman(BaseService):
                 trace_end = href.find("/callback", trace_start)
                 trace_id = href[trace_start:trace_end]
 
-                result[text] = href.replace(self.base_url, "")
+                result[text] = href.replace(self.app_base_url, "")
 
         result["trace_id"] = trace_id
         return result
 
     def _find_banks_without_contract(self) -> dict:
-        active_banks = self._get_banks()
+        active_banks = self._get_banks(beActive=True)
         contracts = self._get_contracts(status=DirectDebitPaymanStatus.ACTIVE.value)
         contracts.extend(
             self._get_contracts(status=DirectDebitPaymanStatus.INITIALIZING.value)
@@ -251,3 +254,47 @@ class DirectDebitPayman(BaseService):
             self._change_contract_status(
                 payman["id"], DirectDebitPaymanChangeStatus.CANCELLED.value
             )
+
+    def create_active_contract_with_BLU(self):
+        contract = Contract(
+            callback_creation_status=PaymanCreationCallbackStatus.CREATED.value,
+            bank=Bank(id=3),
+            maxTransactionAmount="1200000",
+            dailyMaxTransactionCount=1,
+        )
+        self._create_contract(contract=contract)
+        self.store(
+            "BLU_contract",
+            contract,
+        )
+
+    def assert_create_active_contract_with_BLU(self):
+        Contract.assert_contract_creation(
+            Contract.contract_from_dict(
+                self._get_contracts(id=self.retrieve("BLU_contract").id)[0]
+            ),
+            self.retrieve("BLU_contract"),
+        )
+
+    def create_failed_contract_with_BLU(self):
+        contract = Contract(
+            callback_creation_status=PaymanCreationCallbackStatus.CANCELLED.value,
+            bank=Bank(id=3),
+            maxTransactionAmount="1300000",
+            dailyMaxTransactionCount=1,
+        )
+        self._create_contract(contract=contract)
+        self.store(
+            "BLU_contract",
+            contract,
+        )
+
+    def assert_create_failed_contract_with_BLU(self):
+        print(self.retrieve("BLU_contract"))
+
+        Contract.assert_contract_creation(
+            Contract.contract_from_dict(
+                self._get_contracts(id=self.retrieve("BLU_contract").id)[0]
+            ),
+            self.retrieve("BLU_contract"),
+        )
