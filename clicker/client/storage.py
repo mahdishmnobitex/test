@@ -183,7 +183,7 @@ class StorageMixin:
         """Remove data from this service's namespace"""
         return self.storage.remove(key, prefix=self.storage_prefix)
 
-    def exists_stored(self, key: str, from_service: str = None) -> bool:
+    def key_exists(self, key: str, from_service: str = None) -> bool:
         """Check if a key exists"""
         prefix = from_service.lower() if from_service else self.storage_prefix
         return self.storage.exists(key, prefix=prefix)
