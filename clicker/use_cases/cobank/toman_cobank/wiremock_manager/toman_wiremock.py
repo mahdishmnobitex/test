@@ -75,7 +75,7 @@ class CobankTomanWiremockManager(WiremockManager):
                 ),
             )
 
-    def account(self, response: PaginationSchema[Statement] = None):
+    def account(self, response: PaginationSchema[BankAccount] = None):
         return Mapping(
             request=MappingRequest(
                 method=HttpMethods.GET,
@@ -88,13 +88,13 @@ class CobankTomanWiremockManager(WiremockManager):
                 jsonBody=(
                     response.to_dict()
                     if response is not None
-                    else DEFAULT_PAGINATION.to_dict()
+                    else self.DEFAULT_PAGINATION.to_dict()
                 ),
             ),
         )
 
     def account_accountId_statement(
-        self, response: PaginationSchema[BankAccount] = None, account_id: str = None
+        self, response: PaginationSchema[Statement] = None, account_id: str = None
     ) -> Mapping:
         return Mapping(
             request=MappingRequest(
@@ -112,7 +112,7 @@ class CobankTomanWiremockManager(WiremockManager):
                 jsonBody=(
                     response.to_dict()
                     if response is not None
-                    else DEFAULT_PAGINATION.to_dict()
+                    else self.DEFAULT_PAGINATION.to_dict()
                 ),
             ),
         )

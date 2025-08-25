@@ -126,7 +126,7 @@ class CobankJibitWiremockManager(WiremockManager):
                 jsonBody=(
                     response.to_dict()
                     if response is not None
-                    else DEFAULT_PAGINATION.to_dict()
+                    else self.DEFAULT_PAGINATION.to_dict()
                 ),
             ),
         )
