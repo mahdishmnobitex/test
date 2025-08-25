@@ -1,4 +1,6 @@
 {
     "order_testing_src": "sol",
-    "order_testing_dst": "usdt"
+    "order_testing_dst": "usdt",
+    "transfer_amount": 10,
+    "transfer_currency": "usdt"
 }

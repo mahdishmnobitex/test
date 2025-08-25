@@ -1,5 +1,5 @@
 {
-    "symbol": "solusdt",
+    "symbol": "SOLUSDT",
     "srcCurrency": "sol",
     "dstCurrency": "usdt",
     "token_amount_precision": 3

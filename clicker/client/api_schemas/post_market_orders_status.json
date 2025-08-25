@@ -1,0 +1,100 @@
+{
+  "$schema": "http://json-schema.org/schema#",
+  "type": "object",
+  "properties": {
+    "status": {
+      "type": "string"
+    },
+    "order": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "execution": {
+          "type": "string"
+        },
+        "tradeType": {
+          "type": "string"
+        },
+        "srcCurrency": {
+          "type": "string"
+        },
+        "dstCurrency": {
+          "type": "string"
+        },
+        "price": {
+          "type": "string"
+        },
+        "amount": {
+          "type": "string"
+        },
+        "totalPrice": {
+          "type": "string"
+        },
+        "totalOrderPrice": {
+          "type": "string"
+        },
+        "matchedAmount": {
+          "type": "string"
+        },
+        "unmatchedAmount": {
+          "type": "string"
+        },
+        "clientOrderId": {
+          "type": "null"
+        },
+        "id": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string"
+        },
+        "partial": {
+          "type": "boolean"
+        },
+        "fee": {
+          "type": "string"
+        },
+        "user": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "market": {
+          "type": "string"
+        },
+        "averagePrice": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "amount",
+        "averagePrice",
+        "clientOrderId",
+        "created_at",
+        "dstCurrency",
+        "execution",
+        "fee",
+        "id",
+        "market",
+        "matchedAmount",
+        "partial",
+        "price",
+        "srcCurrency",
+        "status",
+        "totalOrderPrice",
+        "totalPrice",
+        "tradeType",
+        "type",
+        "unmatchedAmount",
+        "user"
+      ]
+    }
+  },
+  "required": [
+    "order",
+    "status"
+  ]
+}
