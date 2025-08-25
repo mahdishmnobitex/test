@@ -17,12 +17,20 @@ from typing import Literal
 
 class CobankTomanWiremockManager(WiremockManager):
     DEFAULT_PAGINATION = PaginationSchema()
-    def __init__(self):
+    def __init__(self, create_general_stubs: bool = False):
         super().__init__()
         self.toman_auth = {
             "equalTo": f"Bearer {self.config.TOMAN_COBANK_FIXED_ACCESS_TOKEN}"
         }
         self.base_url = self.config.TOMAN_COBANK_PATH
+        if create_general_stubs:
+            self.add_mapping(self.oauth2_token('access'))
+            self.add_mapping(self.oauth2_token('refresh'))
+            self.add_mapping(self.account())
+            self.add_mapping(self.account_accountId_statement())
+            self.add_mapping(self.revert())
+            self.add_mapping(self.revert_accountId_statementId())
+
 
     def oauth2_token(self, type: Literal["refresh", "access"] = "refresh") -> Mapping:
         if type == "access":

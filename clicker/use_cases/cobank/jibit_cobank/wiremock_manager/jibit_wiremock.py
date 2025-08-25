@@ -16,12 +16,18 @@ from typing import List, Optional
 
 class CobankJibitWiremockManager(WiremockManager):
     DEFAULT_PAGINATION = PaginationSchema()
-    def __init__(self):
+    def __init__(self ,create_general_stubs):
         super().__init__()
         self.jibit_auth = {
             "equalTo": f"Bearer {self.config.JIBIT_COBANK_FIXED_ACCESS_TOKEN}"
         }
         self.base_url = self.config.JIBIT_COBANK_PATH
+        if create_general_stubs:
+            self.add_mapping(self.v1_tokens_generate())
+            self.add_mapping(self.v1_tokens_refresh())    
+            self.add_mapping(self.v1_accounts())
+            self.add_mapping(self.v1_orders_augStatement_IBAN_varizPid_waitingForVerify())
+            self.add_mapping(self.v1_accounts_IBAN_cards())
 
     def v1_tokens_generate(self) -> Mapping:
         return Mapping(
