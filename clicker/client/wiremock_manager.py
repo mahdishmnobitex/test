@@ -13,7 +13,7 @@ from pydantic import BaseModel, ValidationError
 
 
 class WiremockManager(Mappings):
-    def __init__(self) -> None:
+    def __init__(self, create_general_stubs: bool = False) -> None:
         self.config = WireMockEnv.get_wiremock_config()
         Config.base_url = f"{self.config.WIREMOCK_BASEURL}/__admin/"
         Config.headers["Authorization"] = (
@@ -21,6 +21,8 @@ class WiremockManager(Mappings):
             f"{self.config.WIREMOCK_ADMIN_USERNAME}:{self.config.WIREMOCK_ADMIN_PASSWORD}".encode()).decode("utf-8")}"
         )
         self.mappings = []
+        if create_general_stubs:
+            self.generic_permission_denied()
         return
 
     def add_mapping(self, mapping: Mapping) -> Mapping:
@@ -49,6 +51,23 @@ class WiremockManager(Mappings):
 
     def delete_all_wiremock_mappings(self):
         Mappings.reset_mappings()
+
+    def generic_permission_denied(self) -> Mapping:
+        self.add_mapping(
+            Mapping(
+                priority=100,
+                request=MappingRequest(
+                    method=HttpMethods.ANY,
+                    urlPattern=".*",
+                ),
+                response=MappingResponse(
+                    status=400,
+                    headers={"Content-Type": "application/json"},
+                    jsonBody={"message": "Permission denied!!"},
+                ),
+            )
+        )
+
 
 class WireMockEnv(BaseModel):
     JIBIT_COBANK_SECRET_KEY: str
