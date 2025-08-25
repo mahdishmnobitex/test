@@ -1,9 +1,22 @@
 from clicker.client.ApiCall import ApiCall
+import threading
 
 
 class Cobank(ApiCall):
+    _instance = None
+    _lock = threading.Lock()
+
+    def __new__(cls):
+        if not cls._instance:
+            with cls._lock:
+                if not cls._instance:
+                    cls._instance = super().__new__(cls)
+                    cls._instance._initialized = False
+        return cls._instance
+
     def __init__(self):
         super().__init__()
+        self._initialized = True
         return
 
     def get_deposit_info(self):

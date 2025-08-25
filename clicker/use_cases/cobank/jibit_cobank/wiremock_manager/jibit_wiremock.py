@@ -16,7 +16,7 @@ from typing import List, Optional
 
 class CobankJibitWiremockManager(WiremockManager):
     DEFAULT_PAGINATION = PaginationSchema()
-    def __init__(self ,create_general_stubs):
+    def __init__(self ,create_general_stubs: bool = False):
         super().__init__()
         self.jibit_auth = {
             "equalTo": f"Bearer {self.config.JIBIT_COBANK_FIXED_ACCESS_TOKEN}"
