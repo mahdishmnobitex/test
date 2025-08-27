@@ -154,7 +154,7 @@ class CobankJibitWiremockManager(WiremockManager):
                 status=200,
                 headers={"Content-Type": "application/json"},
                 jsonBody=(
-                    [card.__dict__ for card in cards] if cards is not None else [{}]
+                    [card.__dict__ for card in cards] if cards is not None else []
                 ),
             ),
         )
