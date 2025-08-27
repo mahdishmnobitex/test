@@ -289,7 +289,7 @@ class TransferFeeStatus(str, Enum):
 
 @dataclass
 class TransferRecord:
-    referenceNumber: str = ""
+    referenceNumber: str = "{{request.pathSegments.[6]}}"
     bankReferenceNumber: str = ""
     trackId: str = ""
     recordType: TransferRecordType = TransferRecordType.PRIME.value
@@ -324,7 +324,7 @@ class TransferRecord:
 
 @dataclass
 class TransferResponse:
-    referenceNumber: str = ""
+    referenceNumber: str = "{{request.pathSegments.[6]}}"
     trackId: str = ""
     ownerCode: str = ""
     requestChannel: TransferRequestChannel = TransferRequestChannel.API.value

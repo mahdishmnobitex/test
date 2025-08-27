@@ -34,9 +34,15 @@ class CobankJibitWiremockManager(WiremockManager):
                 self.v1_orders_augStatement_IBAN_varizPid_waitingForVerify()
             )
             self.add_mapping(self.v1_accounts_IBAN_cards())
-            self.add_mapping(self.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_fail())
-            self.add_mapping(self.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_fullrefund())
-            self.add_mapping(self.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_refund())
+            self.add_mapping(
+                self.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_fail()
+            )
+            self.add_mapping(
+                self.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_fullrefund()
+            )
+            self.add_mapping(
+                self.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_refund()
+            )
 
     def v1_tokens_generate(self) -> Mapping:
         return Mapping(
@@ -192,6 +198,7 @@ class CobankJibitWiremockManager(WiremockManager):
                     if response is not None
                     else asdict(AugmentedStatement())
                 ),
+                transformers=["response-template"],
             ),
         )
 
@@ -219,6 +226,7 @@ class CobankJibitWiremockManager(WiremockManager):
                     if response is not None
                     else asdict(AugmentedStatement())
                 ),
+                transformers=["response-template"],
             ),
         )
 
@@ -246,5 +254,6 @@ class CobankJibitWiremockManager(WiremockManager):
                     if response is not None
                     else asdict(TransferResponse())
                 ),
+                transformers=["response-template"],
             ),
         )
