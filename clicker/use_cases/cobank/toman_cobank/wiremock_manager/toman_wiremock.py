@@ -37,13 +37,19 @@ class CobankTomanWiremockManager(WiremockManager):
             return Mapping(
                 request=MappingRequest(
                     method=HttpMethods.POST,
-                    urlPathPattern=f"{self.base_url}/oauth2/token/",
+                    urlPathPattern=f"{self.base_url}/oauth2/token/?",
                     bodyPatterns=[
-                        {"contains": f"username={self.config.TOMAN_COBANK_USERNAME}"},
-                        {"contains": f"password={self.config.TOMAN_COBANK_PASSWORD}"},
-                        {"contains": f"client_id={self.config.TOMAN_COBANK_CLIENT_ID}"},
                         {
-                            "contains": f"client_secret={self.config.TOMAN_COBANK_CLIENT_SECRET}"
+                            "matchesJsonPath": f"$[?(@.username == '{self.config.TOMAN_COBANK_USERNAME}')]"
+                        },
+                        {
+                            "matchesJsonPath": f"$[?(@.password == '{self.config.TOMAN_COBANK_PASSWORD}')]",
+                        },
+                        {
+                            "matchesJsonPath": f"$[?(@.client_id == '{self.config.TOMAN_COBANK_CLIENT_ID}')]",
+                        },
+                        {
+                            "matchesJsonPath": f"$[?(@.client_secret == '{self.config.TOMAN_COBANK_CLIENT_SECRET}')]",
                         },
                     ],
                 ),
