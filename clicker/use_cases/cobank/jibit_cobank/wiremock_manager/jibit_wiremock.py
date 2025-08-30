@@ -196,7 +196,11 @@ class CobankJibitWiremockManager(WiremockManager):
                 jsonBody=(
                     asdict(response)
                     if response is not None
-                    else asdict(AugmentedStatement())
+                    else asdict(
+                        AugmentedStatement(
+                            referenceNumber="{{request.pathSegments.[6]}}",
+                        )
+                    )
                 ),
                 transformers=["response-template"],
             ),
@@ -224,7 +228,11 @@ class CobankJibitWiremockManager(WiremockManager):
                 jsonBody=(
                     asdict(response)
                     if response is not None
-                    else asdict(AugmentedStatement())
+                    else asdict(
+                        AugmentedStatement(
+                            referenceNumber="{{request.pathSegments.[6]}}",
+                        )
+                    )
                 ),
                 transformers=["response-template"],
             ),

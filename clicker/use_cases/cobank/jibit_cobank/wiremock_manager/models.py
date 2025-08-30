@@ -300,7 +300,7 @@ class TransferRecord:
     destinationLastName: str = ""
     amount: int = 0
     payId: str = ""
-    transferMethod: TransferMethod = TransferMethod.NORMAL.value
+    transferType: TransferMethod = TransferMethod.NORMAL.value
     state: TransferState = TransferState.TRANSFERRED.value
     failReason: TransferFailReason = TransferFailReason.UNKNOWN.value
     feeAmount: int = 0
@@ -328,7 +328,7 @@ class TransferResponse:
     trackId: str = ""
     ownerCode: str = ""
     requestChannel: TransferRequestChannel = TransferRequestChannel.API.value
-    transferType: TransferType = TransferType.SETTLEMENT.value
+    type: TransferType = TransferType.REFUND
     sourceIban: str = ""
     destinationIban: str = ""
     totalAmount: int = 0
