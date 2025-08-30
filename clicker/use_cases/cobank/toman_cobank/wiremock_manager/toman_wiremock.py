@@ -12,11 +12,12 @@ from clicker.use_cases.cobank.toman_cobank.wiremock_manager.models import (
     Statement,
 )
 from typing import Literal
-
+from dataclasses import asdict
 
 
 class CobankTomanWiremockManager(WiremockManager):
     DEFAULT_PAGINATION = PaginationSchema()
+
     def __init__(self, create_general_stubs: bool = False):
         super().__init__()
         self.toman_auth = {
@@ -24,13 +25,12 @@ class CobankTomanWiremockManager(WiremockManager):
         }
         self.base_url = self.config.TOMAN_COBANK_PATH
         if create_general_stubs:
-            self.add_mapping(self.oauth2_token('access'))
-            self.add_mapping(self.oauth2_token('refresh'))
+            self.add_mapping(self.oauth2_token("access"))
+            self.add_mapping(self.oauth2_token("refresh"))
             self.add_mapping(self.account())
             self.add_mapping(self.account_accountId_statement())
             self.add_mapping(self.revert())
             self.add_mapping(self.revert_accountId_statementId())
-
 
     def oauth2_token(self, type: Literal["refresh", "access"] = "refresh") -> Mapping:
         if type == "access":
@@ -94,9 +94,9 @@ class CobankTomanWiremockManager(WiremockManager):
                 status=200,
                 headers={"Content-Type": "application/json"},
                 jsonBody=(
-                    response.to_dict()
+                    asdict(response)
                     if response is not None
-                    else self.DEFAULT_PAGINATION.to_dict()
+                    else asdict(self.DEFAULT_PAGINATION)
                 ),
             ),
         )
@@ -118,9 +118,9 @@ class CobankTomanWiremockManager(WiremockManager):
                 status=200,
                 headers={"Content-Type": "application/json"},
                 jsonBody=(
-                    response.to_dict()
+                    asdict(response)
                     if response is not None
-                    else self.DEFAULT_PAGINATION.to_dict()
+                    else asdict(self.DEFAULT_PAGINATION)
                 ),
             ),
         )
@@ -149,7 +149,7 @@ class CobankTomanWiremockManager(WiremockManager):
                 status=200 if response else 404,
                 headers={"Content-Type": "application/json"},
                 jsonBody=(
-                    response.__dict__
+                    asdict(response)
                     if response
                     else {
                         "non_field_errors": [
@@ -181,7 +181,7 @@ class CobankTomanWiremockManager(WiremockManager):
                 status=200 if response else 404,
                 headers={"Content-Type": "application/json"},
                 jsonBody=(
-                    response.__dict__
+                    asdict(response)
                     if response
                     else {
                         "non_field_errors": [

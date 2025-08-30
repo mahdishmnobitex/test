@@ -1,10 +1,10 @@
 from enum import Enum
-from typing import List, Optional, Generic, TypeVar, Dict, Any
+from typing import List, Optional, Generic, TypeVar, Dict
 from dataclasses import dataclass, field, is_dataclass
 from datetime import datetime, timezone
 from uuid import uuid4
 import random
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 
 
 class BankEnum(Enum):
@@ -120,18 +120,6 @@ class PaginationSchema(Generic[T]):
     hasPrevious: bool = False
     elements: List[T] = field(default_factory=list)
     metadata: Optional[Dict] = field(default_factory=dict)
-
-    def to_dict(self) -> dict:
-        base_dict = asdict(self)
-        base_dict["elements"] = [
-            (
-                asdict(e)
-                if hasattr(e, "__dataclass_fields__")
-                else e.__dict__ if hasattr(e, "__dict__") else e
-            )
-            for e in self.elements
-        ]
-        return base_dict
 
 
 class RecordTypeEnum(Enum):

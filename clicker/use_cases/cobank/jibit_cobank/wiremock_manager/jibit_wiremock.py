@@ -11,7 +11,6 @@ from clicker.use_cases.cobank.jibit_cobank.wiremock_manager.models import (
     AugmentedStatement,
     Card,
     TransferResponse,
-    TransferRecord,
 )
 from typing import List, Optional
 from dataclasses import asdict
@@ -119,7 +118,7 @@ class CobankJibitWiremockManager(WiremockManager):
                 status=200,
                 headers={"Content-Type": "application/json"},
                 jsonBody=(
-                    [account.__dict__ for account in accounts]
+                    [asdict(account) for account in accounts]
                     if accounts is not None
                     else []
                 ),
@@ -145,9 +144,9 @@ class CobankJibitWiremockManager(WiremockManager):
                 status=200,
                 headers={"Content-Type": "application/json"},
                 jsonBody=(
-                    response.to_dict()
+                    asdict(response)
                     if response is not None
-                    else self.DEFAULT_PAGINATION.to_dict()
+                    else asdict(self.DEFAULT_PAGINATION)
                 ),
             ),
         )
@@ -169,7 +168,7 @@ class CobankJibitWiremockManager(WiremockManager):
                 status=200,
                 headers={"Content-Type": "application/json"},
                 jsonBody=(
-                    [card.__dict__ for card in cards] if cards is not None else []
+                    [asdict(card) for card in cards] if cards is not None else []
                 ),
             ),
         )

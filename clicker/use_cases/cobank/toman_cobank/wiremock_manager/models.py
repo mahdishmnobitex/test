@@ -165,7 +165,7 @@ class RevertStatus(Enum):
 @dataclass
 class RevertResponse:
     id: int = field(default_factory=lambda: random.randint(10000000, 1000000000))
-    transfer: Transfer = field(default_factory=lambda: Transfer().__dict__)
+    transfer: Transfer = field(default_factory=lambda: asdict(Transfer()))
     statement_id: int = field(
         default_factory=lambda: random.randint(10000000, 1000000000)
     )
@@ -186,15 +186,3 @@ class PaginationSchema(Generic[T]):
     next: Optional[str] = None
     previous: Optional[str] = None
     results: List[T] = field(default_factory=list)
-
-    def to_dict(self) -> dict:
-        base_dict = asdict(self)
-        base_dict["results"] = [
-            (
-                asdict(e)
-                if hasattr(e, "__dataclass_fields__")
-                else e.__dict__ if hasattr(e, "__dict__") else e
-            )
-            for e in self.results
-        ]
-        return base_dict
