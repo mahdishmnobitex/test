@@ -1,11 +1,10 @@
 from enum import Enum
 from typing import List, Optional, Generic, TypeVar, Dict
-from dataclasses import dataclass, field
-from datetime import datetime, date
-from decimal import Decimal
+from dataclasses import dataclass, field, is_dataclass
+from datetime import datetime, timezone
 from uuid import uuid4
 import random
-from dataclasses import dataclass, field, asdict
+from dataclasses import dataclass, field
 
 
 class BankEnum(Enum):
@@ -122,18 +121,6 @@ class PaginationSchema(Generic[T]):
     elements: List[T] = field(default_factory=list)
     metadata: Optional[Dict] = field(default_factory=dict)
 
-    def to_dict(self) -> dict:
-        base_dict = asdict(self)
-        base_dict["elements"] = [
-            (
-                asdict(e)
-                if hasattr(e, "__dataclass_fields__")
-                else e.__dict__ if hasattr(e, "__dict__") else e
-            )
-            for e in self.elements
-        ]
-        return base_dict
-
 
 class RecordTypeEnum(Enum):
     BARDASHT_UNKNOWN = "BARDASHT_UNKNOWN"
@@ -186,21 +173,25 @@ class Card:
 
 @dataclass
 class AugmentedStatement:
-    referenceNumber: str = field(default_factory=lambda: str(uuid4()))
+    referenceNumber: str = field(default_factory=lambda: str(uuid4()))  #
     accountIban: str = ""
-    bankReferenceNumber: str = ""
+    bankReferenceNumber: str = ""  #
     bankTransactionId: str = ""
     bankTrackingCode: str = ""
     balance: int = 0
-    timestamp: Optional[datetime] = ""
-    creditAmount: int = 0
+    timestamp: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+    creditAmount: int = 0  #
     debitAmount: int = 0
     rawData: str = ""
     bankDescription: str = ""
-    sourceIdentifier: str = ""
+    sourceIdentifier: str = ""  # اگه شماره
     destinationIdentifier: str = ""
-    sourceIban: str = ""
-    destinationIban: str = ""
+    sourceIban: str = ""  # user
+    destinationIban: str = ""  #
     sourceName: str = ""
     destinationName: str = ""
     payId: str = ""
@@ -213,4 +204,131 @@ class AugmentedStatement:
     refundTrackId: str = ""
     relatedStatementRecord: str = ""
     feeAmount: int = 0
-    createdAt: Optional[datetime] = ""
+    createdAt: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+
+
+class TransferRequestChannel(str, Enum):
+    PANEL = "PANEL"
+    API = "API"
+    SYSTEM = "SYSTEM"
+
+
+class TransferType(str, Enum):
+    SETTLEMENT = "SETTLEMENT"
+    REFUND = "REFUND"
+    IPG_REFUND = "IPG_REFUND"
+    CASH_MANAGEMENT = "CASH_MANAGEMENT"
+
+
+class TransferRecordType(str, Enum):
+    PRIME = "PRIME"
+    ARCHIVE = "ARCHIVE"
+
+
+class TransferMethod(str, Enum):
+    NORMAL = "NORMAL"
+    ACH = "ACH"
+    RTGS = "RTGS"
+
+
+class TransferState(str, Enum):
+    RECEIVED = "RECEIVED"
+    WAITING_FOR_FEE = "WAITING_FOR_FEE"
+    WAITING_FOR_BALANCE = "WAITING_FOR_BALANCE"
+    SOURCE_PROCESSING = "SOURCE_PROCESSING"
+    DESTINATION_PROCESSING = "DESTINATION_PROCESSING"
+    TRANSFERRED = "TRANSFERRED"
+    FAILED = "FAILED"
+    TRANSFERRED_REVERTED = "TRANSFERRED_REVERTED"
+    FAILED_WRONG = "FAILED_WRONG"
+
+
+class TransferFailReason(str, Enum):
+    UNKNOWN = "UNKNOWN"
+    JIBIT_INTERNAL_ERROR = "JIBIT_INTERNAL_ERROR"
+    JIBIT_AMOUNT_BELOW_MINIMUM = "JIBIT_AMOUNT_BELOW_MINIMUM"
+    JIBIT_AMOUNT_ABOVE_MAXIMUM = "JIBIT_AMOUNT_ABOVE_MAXIMUM"
+    JIBIT_ACCOUNT_NOT_ACTIVE = "JIBIT_ACCOUNT_NOT_ACTIVE"
+    JIBIT_INSUFFICIENT_FEE_BALANCE = "JIBIT_INSUFFICIENT_FEE_BALANCE"
+    JIBIT_INSUFFICIENT_MEMO_BALANCE = "JIBIT_INSUFFICIENT_MEMO_BALANCE"
+    JIBIT_TRANSFER_WITH_PAY_ID_NOT_ACTIVE = "JIBIT_TRANSFER_WITH_PAY_ID_NOT_ACTIVE"
+    JIBIT_MANUALLY_FAILED_BY_ADMIN = "JIBIT_MANUALLY_FAILED_BY_ADMIN"
+    USER_MANUALLY_FAILED = "USER_MANUALLY_FAILED"
+    USER_MANUALLY_FAILED_ON_WAITING_FOR_FEE = "USER_MANUALLY_FAILED_ON_WAITING_FOR_FEE"
+    USER_MANUALLY_FAILED_ON_WAITING_FOR_BALANCE = (
+        "USER_MANUALLY_FAILED_ON_WAITING_FOR_BALANCE"
+    )
+    BANK_NOT_RESPOND = "BANK_NOT_RESPOND"
+    BANK_ACCOUNT_NOT_ACTIVE = "BANK_ACCOUNT_NOT_ACTIVE"
+    BANK_INSUFFICIENT_BALANCE = "BANK_INSUFFICIENT_BALANCE"
+    BANK_LIMIT_EXCEEDED = "BANK_LIMIT_EXCEEDED"
+
+
+class TransferFeeStatus(str, Enum):
+    NO_PAY = "NO_PAY"
+    TO_PAY = "TO_PAY"
+    PAID = "PAID"
+    REFUNDED = "REFUNDED"
+
+
+@dataclass
+class TransferRecord:
+    referenceNumber: str = "{{request.pathSegments.[6]}}"
+    bankReferenceNumber: str = ""
+    trackId: str = ""
+    recordType: TransferRecordType = TransferRecordType.PRIME.value
+    sourceAccountIban: str = ""
+    destinationIban: str = ""
+    destinationAccountNumber: str = ""
+    destinationFirstName: str = ""
+    destinationLastName: str = ""
+    amount: int = 0
+    payId: str = ""
+    transferType: TransferMethod = TransferMethod.NORMAL.value
+    state: TransferState = TransferState.TRANSFERRED.value
+    failReason: TransferFailReason = TransferFailReason.UNKNOWN.value
+    feeAmount: int = 0
+    feeStatus: TransferFeeStatus = TransferFeeStatus.NO_PAY.value
+    lastSubmitSuccessAt: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+    createdAt: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+    updatedAt: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+
+
+@dataclass
+class TransferResponse:
+    referenceNumber: str = "{{request.pathSegments.[6]}}"
+    trackId: str = ""
+    ownerCode: str = ""
+    requestChannel: TransferRequestChannel = TransferRequestChannel.API.value
+    type: TransferType = TransferType.REFUND
+    sourceIban: str = ""
+    destinationIban: str = ""
+    totalAmount: int = 0
+    primeCount: int = 0
+    createdAt: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+    updatedAt: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+    records: List[TransferRecord] = field(default_factory=lambda: [TransferRecord()])

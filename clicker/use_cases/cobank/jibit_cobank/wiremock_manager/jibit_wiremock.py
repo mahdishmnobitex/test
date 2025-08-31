@@ -1,4 +1,4 @@
-from clicker.client.wiremock_manager import WiremockManager, WireMockEnv
+from clicker.client.wiremock_manager import WiremockManager
 from wiremock.client import (
     Mapping,
     MappingRequest,
@@ -10,17 +10,38 @@ from clicker.use_cases.cobank.jibit_cobank.wiremock_manager.models import (
     PaginationSchema,
     AugmentedStatement,
     Card,
+    TransferResponse,
 )
 from typing import List, Optional
+from dataclasses import asdict
 
 
 class CobankJibitWiremockManager(WiremockManager):
-    def __init__(self):
+    DEFAULT_PAGINATION = PaginationSchema()
+
+    def __init__(self, create_general_stubs: bool = False):
         super().__init__()
         self.jibit_auth = {
             "equalTo": f"Bearer {self.config.JIBIT_COBANK_FIXED_ACCESS_TOKEN}"
         }
         self.base_url = self.config.JIBIT_COBANK_PATH
+        if create_general_stubs:
+            self.add_mapping(self.v1_tokens_generate())
+            self.add_mapping(self.v1_tokens_refresh())
+            self.add_mapping(self.v1_accounts())
+            self.add_mapping(
+                self.v1_orders_augStatement_IBAN_varizPid_waitingForVerify()
+            )
+            self.add_mapping(self.v1_accounts_IBAN_cards())
+            self.add_mapping(
+                self.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_fail()
+            )
+            self.add_mapping(
+                self.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_fullrefund()
+            )
+            self.add_mapping(
+                self.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_refund()
+            )
 
     def v1_tokens_generate(self) -> Mapping:
         return Mapping(
@@ -90,13 +111,17 @@ class CobankJibitWiremockManager(WiremockManager):
         return Mapping(
             request=MappingRequest(
                 method=HttpMethods.GET,
-                urlPathPattern=f"{self.base_url}/v1/accounts",
+                urlPathPattern=f"{self.base_url}/v1/accounts/?",
                 headers={"Authorization": self.jibit_auth},
             ),
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=[account.__dict__ for account in accounts] or [],
+                jsonBody=(
+                    [asdict(account) for account in accounts]
+                    if accounts is not None
+                    else []
+                ),
             ),
         )
 
@@ -118,7 +143,11 @@ class CobankJibitWiremockManager(WiremockManager):
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=response.to_dict(),
+                jsonBody=(
+                    asdict(response)
+                    if response is not None
+                    else asdict(self.DEFAULT_PAGINATION)
+                ),
             ),
         )
 
@@ -138,6 +167,100 @@ class CobankJibitWiremockManager(WiremockManager):
             response=MappingResponse(
                 status=200,
                 headers={"Content-Type": "application/json"},
-                jsonBody=[card.__dict__ for card in cards] or [],
+                jsonBody=(
+                    [asdict(card) for card in cards] if cards is not None else []
+                ),
+            ),
+        )
+
+    def v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_fail(
+        self,
+        IBAN: str = None,
+        response: AugmentedStatement = None,
+        referenceNumber: str = None,
+    ):
+        return Mapping(
+            request=MappingRequest(
+                method=HttpMethods.GET,
+                urlPathPattern=(
+                    f"{self.base_url}/v1/orders/aug-statement/{IBAN}/variz/{referenceNumber}/fail?"
+                    if IBAN and referenceNumber
+                    else f"{self.base_url}/v1/orders/aug-statement/IR\\d+/variz/.*/fail?"
+                ),
+                headers={"Authorization": self.jibit_auth},
+            ),
+            response=MappingResponse(
+                status=200,
+                headers={"Content-Type": "application/json"},
+                jsonBody=(
+                    asdict(response)
+                    if response is not None
+                    else asdict(
+                        AugmentedStatement(
+                            referenceNumber="{{request.pathSegments.[6]}}",
+                        )
+                    )
+                ),
+                transformers=["response-template"],
+            ),
+        )
+
+    def v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_fullrefund(
+        self,
+        IBAN: str = None,
+        response: AugmentedStatement = None,
+        referenceNumber: str = None,
+    ):
+        return Mapping(
+            request=MappingRequest(
+                method=HttpMethods.POST,
+                urlPathPattern=(
+                    f"{self.base_url}/v1/orders/aug-statement/{IBAN}/variz/{referenceNumber}/full-refund?"
+                    if IBAN and referenceNumber
+                    else f"{self.base_url}/v1/orders/aug-statement/IR\\d+/variz/.*/full-refund?"
+                ),
+                headers={"Authorization": self.jibit_auth},
+            ),
+            response=MappingResponse(
+                status=200,
+                headers={"Content-Type": "application/json"},
+                jsonBody=(
+                    asdict(response)
+                    if response is not None
+                    else asdict(
+                        AugmentedStatement(
+                            referenceNumber="{{request.pathSegments.[6]}}",
+                        )
+                    )
+                ),
+                transformers=["response-template"],
+            ),
+        )
+
+    def v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_refund(
+        self,
+        IBAN: str = None,
+        response: TransferResponse = None,
+        referenceNumber: str = None,
+    ):
+        return Mapping(
+            request=MappingRequest(
+                method=HttpMethods.GET,
+                urlPathPattern=(
+                    f"{self.base_url}/v1/orders/aug-statement/{IBAN}/variz/{referenceNumber}/refund?"
+                    if IBAN and referenceNumber
+                    else f"{self.base_url}/v1/orders/aug-statement/IR\\d+/variz/.*/refund?"
+                ),
+                headers={"Authorization": self.jibit_auth},
+            ),
+            response=MappingResponse(
+                status=200,
+                headers={"Content-Type": "application/json"},
+                jsonBody=(
+                    asdict(response)
+                    if response is not None
+                    else asdict(TransferResponse())
+                ),
+                transformers=["response-template"],
             ),
         )

@@ -6,12 +6,11 @@ from typing import (
     TypeVar,
 )
 from dataclasses import dataclass, field
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from decimal import Decimal
 from uuid import uuid4
 import random
 from dataclasses import dataclass, field, asdict
-
 
 
 class BankID(Enum):
@@ -133,10 +132,20 @@ class Transfer:
 
 @dataclass
 class Statement:
+    id: int = field(default_factory=lambda: random.randint(10000000, 1000000000))
     amount: Decimal = field(default_factory=lambda: 0)
     side: bool = False
     tracing_number: str = ""
-    transaction_datetime: Optional[datetime] = ""
+    transaction_datetime: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
+    created_at: Optional[datetime] = field(
+        default_factory=lambda: datetime.now(timezone.utc)
+        .isoformat(timespec="milliseconds")
+        .replace("+00:00", "Z")
+    )
     payment_id: str = field(default_factory=lambda: str(uuid4()))
     source_account: str = ""
     source_iban: str = ""
@@ -156,7 +165,7 @@ class RevertStatus(Enum):
 @dataclass
 class RevertResponse:
     id: int = field(default_factory=lambda: random.randint(10000000, 1000000000))
-    transfer: Transfer = field(default_factory=lambda: Transfer().__dict__)
+    transfer: Transfer = field(default_factory=lambda: asdict(Transfer()))
     statement_id: int = field(
         default_factory=lambda: random.randint(10000000, 1000000000)
     )
@@ -177,15 +186,3 @@ class PaginationSchema(Generic[T]):
     next: Optional[str] = None
     previous: Optional[str] = None
     results: List[T] = field(default_factory=list)
-
-    def to_dict(self) -> dict:
-        base_dict = asdict(self)
-        base_dict["results"] = [
-            (
-                asdict(e)
-                if hasattr(e, "__dataclass_fields__")
-                else e.__dict__ if hasattr(e, "__dict__") else e
-            )
-            for e in self.results
-        ]
-        return base_dict
