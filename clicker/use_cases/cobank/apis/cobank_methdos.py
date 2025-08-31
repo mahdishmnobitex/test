@@ -15,9 +15,9 @@ class Cobank(ApiCall):
         return cls._instance
 
     def __init__(self):
-        super().__init__()
-        self._initialized = True
-        return
+        if not self._initialized:
+            super().__init__()
+            self._initialized = True
 
     def get_deposit_info(self):
         try:
