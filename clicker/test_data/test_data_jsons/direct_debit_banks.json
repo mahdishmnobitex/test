@@ -1,0 +1,38 @@
+[
+    {
+        "id": 5,
+        "bankName": "بانک سینا",
+        "bankID": "SINA",
+        "isActive": true,
+        "dailyMaxTransactionAmount": "50000000",
+        "dailyMaxTransactionCount": 2,
+        "maxTransactionAmount": "30000000"
+    },
+    {
+        "id": 4,
+        "bankName": "بانک سپه",
+        "bankID": "SEPAH",
+        "isActive": true,
+        "dailyMaxTransactionAmount": "50000000",
+        "dailyMaxTransactionCount": 10,
+        "maxTransactionAmount": "60000000"
+    },
+    {
+        "id": 3,
+        "bankName": "بلو بانک",
+        "bankID": "BLU",
+        "isActive": true,
+        "dailyMaxTransactionAmount": "1000000000",
+        "dailyMaxTransactionCount": 2,
+        "maxTransactionAmount": "400000000"
+    },
+    {
+        "id": 2,
+        "bankName": "بانک غیرفعال",
+        "bankID": "DCTV",
+        "isActive": false,
+        "dailyMaxTransactionAmount": "1000000000",
+        "dailyMaxTransactionCount": 10,
+        "maxTransactionAmount": "100000000"
+    }
+]

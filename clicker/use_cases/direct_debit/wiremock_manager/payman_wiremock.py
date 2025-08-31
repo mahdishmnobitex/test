@@ -6,7 +6,7 @@ from wiremock.client import (
     MappingResponse,
     HttpMethods,
 )
-from clicker.use_cases.direct_debit.payman_wiremock_manager.models import (
+from clicker.use_cases.direct_debit.wiremock_manager.models import (
     PaymanBankCode,
     PaymanChangeableStatus,
     PaymanChangeStatusErrorCodes,
@@ -34,15 +34,24 @@ https://drive.google.com/file/d/1bCC99lU_0mwZ8sB7xWMEt1xpB98G7P_w/view
 """
 
 
-class payman_wiremock_manager(WiremockManager):
-    def __init__(self):
+class wiremock_manager(WiremockManager):
+    def __init__(self, create_general_stubs: bool = False):
         super().__init__()
         self.payman_auth = {
             "equalTo": f"Bearer {self.config.PAYMAN_DIRECT_DEBIT_FIXED_ACCESS_TOKEN}"
         }
         self.base_url = self.config.PAYMAN_DIRECT_DEBIT_PATH
-
-        # to do: call general stubs
+        if create_general_stubs:
+            self.add_mapping(self.outh_token())
+            self.add_mapping(self.v1_payman_create())
+            self.add_mapping(self.create_contract_outh())
+            self.add_mapping(self.v1_payman_getId())
+            self.add_mapping(self.v1_payman_update())
+            self.add_mapping(self.update_contract_outh())
+            self.add_mapping(self.v1_payman_status_change())
+            self.add_mapping(self.v1_payman_pay())
+            self.add_mapping(self.v1_reports_transactions())
+            self.add_mapping(self.v1_payman_pay_trace())
 
     def outh_token(self) -> Mapping:
         return Mapping(
