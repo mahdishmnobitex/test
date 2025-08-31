@@ -36,11 +36,11 @@ class DirectDebitPayman(BaseService):
         return cls._instance
 
     def __init__(self):
-        super().__init__()
-        self._initialized = True
-        self._check_and_read_test_data_fixture()
-        self.app_base_url = WireMockEnv.get_wiremock_config().NOBITEX_TESTNET_BASEURL
-        return
+        if not self._initialized:
+            super().__init__()
+            self._initialized = True
+            self._check_and_read_test_data_fixture()
+            self.app_base_url = WireMockEnv.get_wiremock_config().NOBITEX_TESTNET_BASEURL
 
     def _check_and_read_test_data_fixture(self):
         self.direct_debit_banks = TestData("direct_debit_banks").get_test_data()

@@ -23,10 +23,10 @@ class DirectDebitPay(ApiCall):
         return cls._instance
 
     def __init__(self):
-        super().__init__()
-        self._initialized = True
-        self._check_and_read_test_data_fixture()
-        return
+        if not self._initialized:
+            super().__init__()
+            self._initialized = True
+            self._check_and_read_test_data_fixture()
 
     def _check_and_read_test_data_fixture(self):
         pass
