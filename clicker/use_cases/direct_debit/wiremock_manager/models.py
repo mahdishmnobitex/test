@@ -169,7 +169,7 @@ class ContractCreationErrorCode(PaymanErrorCodeBuilder, Enum):
         "code": "2130",
         "message": "شماره سپرده خالی است.",
     }
-    CONTRACT_CANCELED_BY_USER = {
+    CONTRACT_CANCELLED_BY_USER = {
         "code": "2156",
         "message": "کنسل شدن پی مان توسط کاربر در صفحه OAuth",
     }
@@ -228,7 +228,7 @@ class ContractCreationRedirectErrorCodes(PaymanErrorCodeBuilder, Enum):
         "message": "امکان ایجاد قرارداد بر روی حساب های مشترک و جاری وجود ندارد.",
     }
 
-    CANCELED_BY_USER = {
+    CANCELLED_BY_USER = {
         "code": "2156",
         "message": "کنسل توسط کاربر در صفحه OAuth",
     }
@@ -315,7 +315,7 @@ class PaymanChangeStatusErrorCodes(PaymanErrorCodeBuilder, Enum):
         "code": "2183",
         "message": "مقدار Status new نامعتبر است.",
     }
-    CONTRACT_ALREADY_CANCELED = {
+    CONTRACT_ALREADY_CANCELLED = {
         "code": "2185",
         "message": "قرارداد پیمان قبلاً لغو شده است.",
     }
@@ -642,7 +642,7 @@ class PaymanCreationStatus(Enum):
 
 class PaymanUpdateStatus(Enum):
     UPDATED = "Updated"  # بروزرسانی موفق پیمان
-    CANCELED = "Canceled"  # پیمان لغو شده است
+    CANCELLED = "Cancelled"  # پیمان لغو شده است
     INTERNAL_ERROR = "InternalError"  # خطای داخلی
     TIMEOUT = "Timeout"  # پاسخی دریافت نشده است
 
@@ -832,7 +832,7 @@ CreateContractHtmlPageCode = (
     "  <p><strong>instruction:</strong> To call back to your host with any of these statuses, click in the one of these statuses and proceed...</p>\n"
     "\n"
     '  <a class="button" href="{{request.query.redirect_url.[0]}}?payman_code={{request.query.trace_id.[0]}}000&status=CREATED">Created</a>\n'
-    '  <a class="button" href="{{request.query.redirect_url.[0]}}?payman_code={{request.query.trace_id.[0]}}000&status=Canceled">Canceled</a>\n'
+    '  <a class="button" href="{{request.query.redirect_url.[0]}}?payman_code={{request.query.trace_id.[0]}}000&status=Cancelled">Cancelled</a>\n'
     '  <a class="button" href="{{request.query.redirect_url.[0]}}?payman_code={{request.query.trace_id.[0]}}000&status=InternalError&code=2035">InternalError</a>\n'
     '  <a class="button" href="{{request.query.redirect_url.[0]}}?payman_code={{request.query.trace_id.[0]}}000&status=Timeout">Timeout</a>\n'
     "\n"
@@ -866,7 +866,7 @@ UpdateContractHtmlPageCode = """<!DOCTYPE html>
             <p><strong>instruction:</strong> To call back to your host with any of these statuses, click in the one of these statuses and proceed...</p>
 
             <a class="button" href="{{request.query.redirect_url.[0]}}?payman_code={{request.query.payman_id.[0]}}&status=Updated">Updated</a>
-            <a class="button" href="{{request.query.redirect_url.[0]}}?payman_code={{request.query.payman_id.[0]}}&status=Canceled">Canceled</a>
+            <a class="button" href="{{request.query.redirect_url.[0]}}?payman_code={{request.query.payman_id.[0]}}&status=Cancelled">Cancelled</a>
             <a class="button" href="{{request.query.redirect_url.[0]}}?payman_code={{request.query.payman_id.[0]}}&status=InternalError&code=2035">InternalError</a>
             <a class="button" href="{{request.query.redirect_url.[0]}}?payman_code={{request.query.payman_id.[0]}}&status=Timeout">Timeout</a>
 
