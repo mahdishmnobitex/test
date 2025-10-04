@@ -40,11 +40,13 @@ class DirectDebitPayman(BaseService):
             super().__init__()
             self._initialized = True
             self._check_and_read_test_data_fixture()
-            self.app_base_url = WireMockEnv.get_wiremock_config().NOBITEX_TESTNET_BASEURL
+            self.app_base_url = (
+                WireMockEnv.get_wiremock_config().NOBITEX_TESTNET_BASEURL
+            )
 
     def _check_and_read_test_data_fixture(self):
         self.direct_debit_banks = TestData("direct_debit_banks").get_test_data()
-        active_banks = self._get_banks()
+        active_banks = self.get_banks()
         for bank in self.direct_debit_banks:
             if bank not in active_banks:
                 raise NotFoundError(
@@ -52,7 +54,7 @@ class DirectDebitPayman(BaseService):
                     message=f"Direct-Debit Banks fixture has been changed, bank id: {bank.get("id")}",
                 )
 
-    def _get_banks(self, beActive: bool = None):
+    def get_banks(self, beActive: bool = None):
         try:
             banks = self.call(
                 method="get",
@@ -66,7 +68,7 @@ class DirectDebitPayman(BaseService):
         except Exception as e:
             self.log("ERROR", f"Failed to call Get Active Banks API. {e}")
 
-    def _get_contracts(
+    def get_contracts(
         self,
         status: DirectDebitPaymanStatus = None,
         id: int = None,
@@ -90,12 +92,12 @@ class DirectDebitPayman(BaseService):
             self.log("ERROR", f"Failed to call Get Contracts API. {e}")
             raise
 
-    def _create_contract(
+    def create_contract(
         self,
         contract: Contract,
     ) -> str:
         try:
-            contract.callback_creation_location = self.call(
+            response = self.call(
                 method="post",
                 url="/direct-debit/contracts/create",
                 assertion=True,
@@ -108,7 +110,11 @@ class DirectDebitPayman(BaseService):
                     "maxTransactionAmount": contract.maxTransactionAmount,
                     "toDate": contract.expiresAt,
                 },
-            ).response_body.get("location")
+            )
+            if response.status_code != 200:
+                raise ValueError(f"contract creattion fail {response.response_body}")
+
+            contract.callback_creation_location = response.response_body.get("location")
             if not contract.callback_creation_location:
                 raise ValueError(
                     "Missing 'location' header in create contract response. WireMock may be down!"
@@ -135,9 +141,9 @@ class DirectDebitPayman(BaseService):
             )
             contract.trace_id = callback_url.get("trace_id")
             contract.contractCode = f"{callback_url.get('trace_id')}000"
-            contract.callback_creation_url = callback_url.get(
+            contract.callback_creation_url = f"/{callback_url.get(
                 contract.callback_creation_status
-            )
+            )}"
             contract.contract_payman_id = f"{contract.contractCode}1"
             for b in self.direct_debit_banks:
                 if b.get("id") == contract.bank.id:
@@ -198,10 +204,17 @@ class DirectDebitPayman(BaseService):
     def _fetch_contract_id(self, contract: Contract) -> int:
         for attempt in range(3):
             try:
-                contracts = self._get_contracts()
+                contracts = self.get_contracts()
                 for c in contracts:
-                    if c.get("contractCode") == contract.contractCode:
+                    if (
+                        c.get("contractCode") == contract.contractCode
+                        and contract.status == DirectDebitPaymanStatus.CREATED.value
+                    ):
                         contract.id = c.get("id")
+                        print(contract.id ,contract.contractCode)
+                        return
+                    else:
+                        contract.id = contracts[0].get("id")
                         return
             except Exception as e:
                 self.log(
@@ -238,10 +251,10 @@ class DirectDebitPayman(BaseService):
         return result
 
     def _find_banks_without_contract(self) -> dict:
-        active_banks = self._get_banks(beActive=True)
-        contracts = self._get_contracts(status=DirectDebitPaymanStatus.ACTIVE.value)
+        active_banks = self.get_banks(beActive=True)
+        contracts = self.get_contracts(status=DirectDebitPaymanStatus.ACTIVE.value)
         contracts.extend(
-            self._get_contracts(status=DirectDebitPaymanStatus.INITIALIZING.value)
+            self.get_contracts(status=DirectDebitPaymanStatus.INITIALIZING.value)
         )
         contracts_bank_ids = [item["bank"]["id"] for item in contracts]
         bank_ids_without_contract = [
@@ -250,51 +263,7 @@ class DirectDebitPayman(BaseService):
         return bank_ids_without_contract
 
     def _cancell_all_contracts(self):
-        for payman in self._get_contracts(DirectDebitPaymanStatus.ACTIVE.value):
+        for payman in self.get_contracts(DirectDebitPaymanStatus.ACTIVE.value):
             self._change_contract_status(
                 payman["id"], DirectDebitPaymanChangeStatus.CANCELLED.value
             )
-
-    def create_active_contract_with_BLU(self):
-        contract = Contract(
-            callback_creation_status=PaymanCreationCallbackStatus.CREATED.value,
-            bank=Bank(id=3),
-            maxTransactionAmount="1200000",
-            dailyMaxTransactionCount=1,
-        )
-        self._create_contract(contract=contract)
-        self.store(
-            "BLU_contract",
-            contract,
-        )
-
-    def assert_create_active_contract_with_BLU(self):
-        Contract.assert_contract_creation(
-            Contract.contract_from_dict(
-                self._get_contracts(id=self.retrieve("BLU_contract").id)[0]
-            ),
-            self.retrieve("BLU_contract"),
-        )
-
-    def create_failed_contract_with_BLU(self):
-        contract = Contract(
-            callback_creation_status=PaymanCreationCallbackStatus.CANCELLED.value,
-            bank=Bank(id=3),
-            maxTransactionAmount="1300000",
-            dailyMaxTransactionCount=1,
-        )
-        self._create_contract(contract=contract)
-        self.store(
-            "BLU_contract",
-            contract,
-        )
-
-    def assert_create_failed_contract_with_BLU(self):
-        print(self.retrieve("BLU_contract"))
-
-        Contract.assert_contract_creation(
-            Contract.contract_from_dict(
-                self._get_contracts(id=self.retrieve("BLU_contract").id)[0]
-            ),
-            self.retrieve("BLU_contract"),
-        )
