@@ -7,7 +7,7 @@ from clicker.use_cases.direct_debit.apis.models import (
     Contract,
     Bank,
 )
-from clicker.client.wiremock_manager import WireMockEnv
+from qa_wiremock.wiremock_manager import WireMockEnv
 from clicker.client.base_service import BaseService
 from clicker.test_data.test_data import TestData
 import requests
