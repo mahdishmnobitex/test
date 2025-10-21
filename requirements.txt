@@ -143,7 +143,7 @@ wheel==0.45.1
 jsonschema==4.23.0
 genson==1.3.0
 setuptools~=70.2.0
-git+https://github.com/nobitex/python-wiremock.git
+git+https://github.com/nobitex/QA-WireMock.git@master#egg=qa-wiremock
 
 beautifulsoup4~=4.13.4
 sqlglot~=27.6.0
