@@ -211,7 +211,6 @@ class DirectDebitPayman(BaseService):
                         and contract.status == DirectDebitPaymanStatus.CREATED.value
                     ):
                         contract.id = c.get("id")
-                        print(contract.id ,contract.contractCode)
                         return
                     else:
                         contract.id = contracts[0].get("id")
