@@ -2,7 +2,7 @@ from enum import Enum
 from dataclasses import dataclass, field, fields
 from datetime import datetime, timedelta
 from typing import Optional
-from clicker.use_cases.direct_debit.wiremock_manager.models import PaymanBankCode
+from qa_wiremock.mocks.direct_debit.models import PaymanBankCode
 
 
 class DirectDebitPaymanStatus(Enum):

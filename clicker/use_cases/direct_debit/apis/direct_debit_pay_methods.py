@@ -31,7 +31,7 @@ class DirectDebitPay(ApiCall):
     def _check_and_read_test_data_fixture(self):
         pass
 
-    def _create_direct_deposit(self, contract_trace_id: str, amount: int) -> str:
+    def create_direct_deposit(self, contract_trace_id: str, amount: int) -> str:
         p = DirectDebitPayman()
         try:
             contract_id = p._fetch_contract_id(
