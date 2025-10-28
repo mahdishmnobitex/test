@@ -89,7 +89,7 @@ class Contract:
 
     @staticmethod
     def assert_contract_creation(
-        contract: "Contract", expected_contract: "Contract", check_nulls: bool = False
+        contract: "Contract", expected_contract: "Contract", check_nulls: bool = False,fields_to_skip: set= {}
     ) -> bool:
         skip_fields = {
             "callback_creation_status",
@@ -100,6 +100,7 @@ class Contract:
             "startedAt",
             "expiresAt",
         }
+        skip_fields.update(fields_to_skip)
 
         for field_info in fields(expected_contract):
             field_name = field_info.name
