@@ -388,7 +388,7 @@ class ApiCall(LogMixin):
         self.log("info", f"Logged out for {self._email}")
 
     def _get_initial_token(self) -> str:
-        url = self._admin_config.base_url
+        url = self._admin_config.ADMIN_BASE_URL
         resp = self._admin_session.get(url)
         resp.raise_for_status()
         token = self._parse_csrf(resp.text)
@@ -447,7 +447,7 @@ class ApiCall(LogMixin):
         if self._admin_csrfmiddlewaretoken is None:
             self._get_initial_token()
 
-        url = self._admin_config.base_url
+        playground_query_url = f"{self._admin_config.ADMIN_BASE_URL}/explorer/play/"
         data = {
             "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
             "database_connection": 1,
@@ -456,11 +456,11 @@ class ApiCall(LogMixin):
         }
         headers = {
             "Content-Type": "application/x-www-form-urlencoded",
-            "Origin": self._admin_config.domain,
+            "Origin": f"https://{self._admin_config.domain}",
         }
         params = {"rows": self._admin_config.rows}
         resp = self._admin_session.request(
-            url=url, method="POST", data=data, params=params, headers=headers
+            url=playground_query_url, method="POST", data=data, params=params, headers=headers
         )
         resp.raise_for_status()
 
