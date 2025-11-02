@@ -473,6 +473,45 @@ class ApiCall(LogMixin):
         res_text = resp.text
         return self._parse_table(res_text)
 
+    def run_cron_manually(self, cron_code: str):
+        """
+        HINT: This function triggers a manual run of the cron job.
+        Manual execution is allowed, but due to the one-way nature of the task queue,
+        there is no guaranteed confirmation that the job actually ran.
+
+        NOTE: If the response returns a 200 status code, it indicates that the request
+        has been successfully received by the server.
+
+        EXAMPLE USAGE:
+        # Run the 'inquiry_refund_requests' cron job manually
+        run_cron_manually("inquiry_refund_requests")
+        """
+        if self._admin_csrfmiddlewaretoken is None:
+            self._get_initial_token()
+
+        manual_cron_run_url = (
+            f"{self._admin_config.ADMIN_BASE_URL}/management/cronjob-logs/"
+        )
+        data = {
+            "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
+            "cron": cron_code,
+        }
+        headers = {
+            "Origin": f"https://{self._admin_config.domain}",
+        }
+
+        resp = self._admin_session.request(
+            url=manual_cron_run_url, method="POST", data=data, headers=headers
+        )
+        resp.raise_for_status()
+
+        # Update the csrfmiddlewaretoken for the next request
+        new_token = self._parse_csrf(resp.text)
+        if new_token:
+            self._admin_csrfmiddlewaretoken = new_token
+        else:
+            raise ValueError("Failed to get csrfmiddlewaretoken token")
+
 
 def _validate_sql_query(query: str, *, dialect: str = "postgres") -> None:
     """
