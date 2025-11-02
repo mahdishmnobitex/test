@@ -83,12 +83,12 @@ class CobankWithdrawErrorCode(Enum):
 @dataclass
 class CobankWithdrawPaginatedError:
     status: str = "failed"
-    code: CobankWithdrawErrorCode
-    message: str
+    code: CobankWithdrawErrorCode = ""
+    message: str = ""
 
 
-@dataclass
-class WithdrawRequestStatus:
+
+class WithdrawRequestStatus(Enum):
     new = "New"
     verified = "Verified"
     accepted = "Accepted"

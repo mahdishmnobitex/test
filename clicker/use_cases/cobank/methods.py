@@ -1,5 +1,4 @@
-from ast import List
-from ctypes import Union
+from typing import Union, List
 from clicker.client.ApiCall import ApiCall
 import threading
 from clicker.use_cases.cobank.models import (
@@ -34,7 +33,7 @@ class Cobank(ApiCall):
                 method="get",
                 url="/cobank/deposit-info",
                 expected_status_code=200,
-            )
+            ).response_body
         except Exception as e:
             self.log.error("Failed to get /cobank/deposit-info")
             raise
@@ -43,19 +42,19 @@ class Cobank(ApiCall):
         try:
             return self.call(
                 method="get", url="/cobank/card-deposit-info", expected_status_code=200
-            )
+            ).response_body
         except Exception as e:
             self.log.error("Failed to get /cobank/card-deposit-info")
             raise
 
     def _cobank_withdraw_response_parse(self, response: dict) -> CobankWithdrawResponse:
         records = []
-        for record_data in response.get("records", []):
+        for record_data in response.get("records"):
             records.append(CobankWithdrawRecordResponse(**record_data))
-
+        response.pop("records")
         return CobankWithdrawResponse(
-            records=records,
             **response,
+            records=records,
         )
 
     def post_cobank_withdraw(
@@ -71,7 +70,7 @@ class Cobank(ApiCall):
                 url="/cobank/withdraw",
                 body=payload,
                 expected_status_code=expected_status_code,
-            )
+            ).response_body
             if expected_status_code == 200:
                 return self._cobank_withdraw_response_parse(response.get("result"))
             else:
@@ -89,7 +88,7 @@ class Cobank(ApiCall):
                 method="get",
                 url=f"/cobank/withdraw/{cobank_withdraw_id}",
                 expected_status_code=expected_status_code,
-            )
+            ).response_body
 
             if expected_status_code == 200:
                 return self._cobank_withdraw_response_parse(response.get("result"))
@@ -110,7 +109,7 @@ class Cobank(ApiCall):
                 method="post",
                 url=f"/cobank/withdraw/{cobank_withdraw_id}/cancel",
                 expected_status_code=expected_status_code,
-            )
+            ).response_body
 
             if expected_status_code == 200:
                 return self._cobank_withdraw_response_parse(response.get("result"))
@@ -129,7 +128,7 @@ class Cobank(ApiCall):
                 method="get",
                 url="/cobank/withdraw-info",
                 expected_status_code=200,
-            )
+            ).response_body
         except Exception as e:
             self.log.error(f"Failed to get /cobank/withdraw-info: {e}")
             raise
@@ -144,7 +143,7 @@ class Cobank(ApiCall):
                 url="/users/wallets/withdraws/list",
                 expected_status_code=200,
                 params={"page": page, "type": wallet_type},
-            ).get("withdraws")
+            ).response_body.get("withdraws")
             for r in response:
                 withdraws.append(UserWithdrawRequestHistory(**r))
             return withdraws
