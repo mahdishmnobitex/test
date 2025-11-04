@@ -41,3 +41,4 @@ clicker.egg-info
 # https://github.com/github/gitignore/blob/main/Global/JetBrains.gitignore
 .idea/
 wiremock_config.json
+admin_config.json
