@@ -579,7 +579,7 @@ class ApiCall(LogMixin):
             )
             resp.raise_for_status()
             self.update_csrf_token(settings_response)
-        elif not key_id:
+        elif not key_id and value:
             resp = self._admin_session.request(
                 method="POST",
                 url=f"{admin_setting_url}/add",
