@@ -594,7 +594,21 @@ class ApiCall(LogMixin):
             )
             resp.raise_for_status()
             self.update_csrf_token(settings_response)
-        
+
+        update_cache_response = self._admin_session.request(
+            method="POST",
+            url=f"{self._admin_config.ADMIN_BASE_URL}testnet/cache-delete/",
+            headers={
+                "Origin": f"https://{self._admin_config.domain}",
+            },
+            data={
+                "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
+                "key_pattern": f"settings_{key}",
+            },
+        )
+        # Don't call raise_for_status() because the cache might already be empty and return 403
+        self.update_csrf_token(update_cache_response)
+
     def update_csrf_token(self, resp) -> str:
         new_token = self._parse_csrf(resp.text)
         if new_token:
