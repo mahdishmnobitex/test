@@ -653,7 +653,7 @@ class ApiCall(LogMixin):
         key: FeatureFlagsEnum,
         user_mobile_number: str,
         status: FeatureFlagStatusEnum = None,
-        action: str = "CREATE",  # Must be one of "CREATE", "DELETE", "UPDATE"
+        action: str = AdminCRUDActionMode, 
     ):
         """
         Updates, creates, or deletes a user feature flag.
