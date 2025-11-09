@@ -517,13 +517,13 @@ class ApiCall(LogMixin):
         # Update the csrfmiddlewaretoken for the next request
         self.update_csrf_token(resp)
 
-    def update_admin_settings(self, key: str, value: str = ""):
+    def update_admin_settings(self, key: str, value: str = "", delete_setting: bool = False):
         """
         Updates, adds, or deletes an admin setting.
 
         HINT:
         - If the provided `key` already exists and `value` is passed, the setting will be updated.
-        - If the provided `key` already exists and `value` is not passed (empty string), the setting will be deleted.
+        - If the provided `key` already exists and `delete_setting` is true, the setting will be deleted.
         - If the provided `key` does not exist, it will be created with the given `value`.
         - Some setting keys may be cached, so consider clearing or refreshing the cache after updates.
 
@@ -564,7 +564,7 @@ class ApiCall(LogMixin):
             )
             resp.raise_for_status()
             self.update_csrf_token(settings_response)
-        elif key_id and not value:
+        elif key_id and delete_setting:
             resp = self._admin_session.request(
                 method="POST",
                 url=f"{admin_setting_url}/delete",
