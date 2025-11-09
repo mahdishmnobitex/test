@@ -656,19 +656,20 @@ class ApiCall(LogMixin):
         action: str = "CREATE",  # Must be one of "CREATE", "DELETE", "UPDATE"
     ):
         """
-        Updates, adds, or deletes user feature flag.
-
+        Updates, creates, or deletes a user feature flag.
         HINT:
-            - If the provided `key` already exists and `status` is passed, the flag will be updated.
-            - If the provided `key` already exists and `delete_flag` is true, the flag will be deleted.
-            - If the provided `key` does not exist, it will be created with the given `status`.
+            - If `action` = "UPDATE":
+                Updates the existing feature flag with the provided `status`.
+                Raises an error if the flag does not exist.
+            
+            - If `action` = "DELETE":
+                Deletes the existing feature flag if it exists.
+                If it does not exist, no action is taken.
+            
+            - If `action` = "CREATE":
+                Creates a new feature flag with the provided `status`.
+                If the flag already exists, no new one is created.
 
-        EXAMPLE USAGE:
-            # Update an existing user feature flag
-            update_user_feature_flag(FeatureFlagsEnum.PORTFOLIO.id, "09123456789", FeatureFlagStatusEnum.DONE.id,"true")
-
-            # Delete an existing user feature flag
-            update_user_feature_flag(FeatureFlagsEnum.PORTFOLIO.id, "09123456789", delete_flag=True)
         """
         if not isinstance(key, FeatureFlagsEnum):
             raise ValueError("key must be a FeatureFlagsEnum")
