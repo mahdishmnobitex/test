@@ -636,7 +636,7 @@ class ApiCall(LogMixin):
 
         user["uid"] = user.get("uid", "").replace("-", "")
         return UserRecord(**user)
-    
+
     def fetch_user_feature_queue_item_id(
         self, key: FeatureFlagsEnum, user: UserRecord
     ) -> QueueItemRecord:
@@ -653,7 +653,7 @@ class ApiCall(LogMixin):
         key: FeatureFlagsEnum,
         user_mobile_number: str,
         status: FeatureFlagStatusEnum = None,
-        action: str = AdminCRUDActionMode, 
+        action: str = AdminCRUDActionMode,
     ):
         """
         Updates, creates, or deletes a user feature flag.
@@ -661,11 +661,11 @@ class ApiCall(LogMixin):
             - If `action` = "UPDATE":
                 Updates the existing feature flag with the provided `status`.
                 Raises an error if the flag does not exist.
-            
+
             - If `action` = "DELETE":
                 Deletes the existing feature flag if it exists.
                 If it does not exist, no action is taken.
-            
+
             - If `action` = "CREATE":
                 Creates a new feature flag with the provided `status`.
                 If the flag already exists, no new one is created.
@@ -690,8 +690,15 @@ class ApiCall(LogMixin):
 
         if action == AdminCRUDActionMode.UPDATE:
             if not feature_flag_object:
-                raise RuntimeError(
-                    "Feature flag queue item not found in DB for update."
+                self.log(
+                    "DEBUG",
+                    f"Feature flag queue item not found in DB for update. Trying to create...",
+                )
+                return self.update_user_feature_flag(
+                    key=key,
+                    user_mobile_number=user_mobile_number,
+                    status=status,
+                    action=action,
                 )
 
             url = (f"{user_feature_flag_url}/{feature_flag_object.id}/update",)
