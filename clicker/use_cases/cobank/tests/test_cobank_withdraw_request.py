@@ -17,6 +17,10 @@ from clicker.client.models import (
     FeatureFlagStatusEnum,
     AdminCRUDActionMode,
 )
+from clicker.use_cases.cobank.tests.helpers import (
+    create_withdraw_request,
+    get_cobank_withdraw_request,
+)
 
 
 @pytest.fixture
@@ -50,27 +54,6 @@ def setup_withdraw_admin_settings():
     cobank.api.update_admin_settings(
         key=WithdrawSettingCode.MAX_VERIFIED_WITHDRAWAL_REQUEST.value, value="1000"
     )
-
-
-def create_withdraw_request(
-    cobank_user_bank_id: int, amount: int = None
-) -> Union[CobankWithdrawResponse, CobankWithdrawPaginatedError]:
-    if amount is None:
-        amount = random.randint(10_000_000, 1_000_000_000)
-
-    cobank = Cobank()
-    return cobank.post_cobank_withdraw(
-        CobankWithdrawRequestBody(
-            destinationBankAccountId=cobank_user_bank_id,
-            amount=amount,
-        ),
-        expected_status_code=200,
-    )
-
-
-def get_cobank_withdraw_request(id: str) -> CobankWithdrawResponse:
-    cobank = Cobank()
-    return cobank.get_cobank_withdraw__id(cobank_withdraw_id=id)
 
 
 @pytest.mark.cobank_withdraw
@@ -158,7 +141,6 @@ def test_create_withdraw_with_zero_amount(cobank_user_bank_id):
         code="ParseError",
         message="Only positive values are allowed for monetary values.",
     )
-    print(response)
     assert response.status == expected.status
     assert response.code == expected.code
     assert response.message == expected.message

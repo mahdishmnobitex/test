@@ -75,7 +75,6 @@ class Cobank(BaseService):
                 body=payload,
                 headers=self.user_agent_header,
             ).response_body
-            print(response)
             if expected_status_code == 200:
                 return self._cobank_withdraw_response_parse(response.get("result"))
             else:
