@@ -698,7 +698,7 @@ class ApiCall(LogMixin):
                     key=key,
                     user_mobile_number=user_mobile_number,
                     status=status,
-                    action=action,
+                    action=AdminCRUDActionMode.CREATE,
                 )
 
             url = (f"{user_feature_flag_url}/{feature_flag_object.id}/update",)
