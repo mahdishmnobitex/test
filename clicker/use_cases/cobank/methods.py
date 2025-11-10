@@ -1,5 +1,5 @@
 from typing import Union, List
-from clicker.client.ApiCall import ApiCall
+from clicker.client.base_service import BaseService
 import threading
 from clicker.use_cases.cobank.models import (
     CobankWithdrawRecordResponse,
@@ -10,7 +10,7 @@ from clicker.use_cases.cobank.models import (
 )
 
 
-class Cobank(ApiCall):
+class Cobank(BaseService):
     _instance = None
     _lock = threading.Lock()
 
@@ -26,22 +26,26 @@ class Cobank(ApiCall):
         if not self._initialized:
             super().__init__()
             self._initialized = True
+        self.user_agent_header = {"User-Agent": "TraderBot/clicker"}
 
-    def get_deposit_info(self):
+    def get_deposit_info(self, expected_status_code=200):
         try:
             return self.call(
                 method="get",
                 url="/cobank/deposit-info",
-                expected_status_code=200,
+                expected_status_code=expected_status_code,
+                headers=self.user_agent_header,
             ).response_body
         except Exception as e:
             self.log.error("Failed to get /cobank/deposit-info")
             raise
 
-    def get_card_deposit_info(self):
+    def get_card_deposit_info(self, expected_status_code=200):
         try:
             return self.call(
-                method="get", url="/cobank/card-deposit-info", expected_status_code=200
+                method="get",
+                url="/cobank/card-deposit-info",
+                expected_status_code=expected_status_code,
             ).response_body
         except Exception as e:
             self.log.error("Failed to get /cobank/card-deposit-info")
@@ -69,8 +73,9 @@ class Cobank(ApiCall):
                 method="post",
                 url="/cobank/withdraw",
                 body=payload,
-                expected_status_code=expected_status_code,
+                headers=self.user_agent_header,
             ).response_body
+            print(response)
             if expected_status_code == 200:
                 return self._cobank_withdraw_response_parse(response.get("result"))
             else:
@@ -88,6 +93,7 @@ class Cobank(ApiCall):
                 method="get",
                 url=f"/cobank/withdraw/{cobank_withdraw_id}",
                 expected_status_code=expected_status_code,
+                headers=self.user_agent_header,
             ).response_body
 
             if expected_status_code == 200:
@@ -109,6 +115,7 @@ class Cobank(ApiCall):
                 method="post",
                 url=f"/cobank/withdraw/{cobank_withdraw_id}/cancel",
                 expected_status_code=expected_status_code,
+                headers=self.user_agent_header,
             ).response_body
 
             if expected_status_code == 200:
@@ -122,26 +129,28 @@ class Cobank(ApiCall):
             )
             raise
 
-    def get_cobank_withdrawInfo(self) -> List:
+    def get_cobank_withdrawBanks(self,expected_status_code=200) -> List:
         try:
             return self.call(
                 method="get",
-                url="/cobank/withdraw-info",
-                expected_status_code=200,
+                url="/cobank/withdraw-banks",
+                expected_status_code=expected_status_code,
+                headers=self.user_agent_header,
             ).response_body
         except Exception as e:
-            self.log.error(f"Failed to get /cobank/withdraw-info: {e}")
+            self.log.error(f"Failed to get /cobank/withdraw-banks: {e}")
             raise
 
     def get_users_wallets_withdraws_list(
-        self, page=1, wallet_type="all"
+        self, page=1, wallet_type="all",expected_status_code=200
     ) -> List[UserWithdrawRequestHistory]:
         withdraws = []
         try:
             response = self.call(
                 method="get",
                 url="/users/wallets/withdraws/list",
-                expected_status_code=200,
+                expected_status_code=expected_status_code,
+                headers=self.user_agent_header,
                 params={"page": page, "type": wallet_type},
             ).response_body.get("withdraws")
             for r in response:
