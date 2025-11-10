@@ -117,10 +117,10 @@ class CobankWithdrawLimitsValues:
 
 @dataclass
 class CobankWithdrawFeeValues:
-    rate: float = 0.0002
-    min: int = 20_000
-    max: int = 400_000
-    chunk_size: int = 2_000_000_000
+    rate: str = str(0.0002)
+    min: str = str(20_000)
+    max: str = str(400_000)
+    chunk_size: str = str(2_000_000_000)
 
 
 class CobankTransferRecordStatus(Enum):
@@ -230,3 +230,17 @@ class UserWithdrawRequestHistory:
     is_cancelable: bool
     network: str
     invoice: Optional[str]
+
+
+@dataclass
+class CoBankWithdrawRequestModel:
+    id: int
+    amount: float
+    status: str
+    created_at: datetime
+    fee: Optional[float] = None
+    updated_at: Optional[datetime] = None
+    settlement_id: Optional[int] = None
+    target_account_id: Optional[int] = None
+    transaction_id: Optional[str] = None
+    wallet_id: Optional[int] = None
