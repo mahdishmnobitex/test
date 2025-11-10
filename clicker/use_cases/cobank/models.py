@@ -4,6 +4,125 @@ from datetime import datetime
 from enum import Enum
 
 
+class CobankCronCodeNames(Enum):
+    RefreshTokenCron = ""
+    GetStatementsCron = ""
+    GetDailyStatementsCron = ""
+    GetAccountsCron = ""
+    SettleDepositsCron = ""
+    SettlePendingDepositsAutomaticallyCron = ""
+    GetCardsCron = ""
+    RefundRequestsHandlerCron = "send_refund_requests"
+    RefundInquiryRequestsHandlerCron = "inquiry_refund_requests"
+    RefreshJibitTokenCron = ""
+    CobakTransferDiffCron = ""
+    SettleWithdrawRequestsCron = ""
+    UpdateSettlementsCron = ""
+
+
+class CobankSettingCode(Enum):
+    COBANK_CHECK_FEATURE_FLAG = "cobank_check_feature_flag"
+    COBANK_CARD_CHECK_FEATURE_FLAG = "cobank_card_check_feature_flag"
+    COBANK_QA_TEST_SERVER = "cobank_qa_test_server"
+    COBANK_TOMAN_ACCESS_TOKEN = "cobank_toman_access_token"
+    COBANK_TOMAN_REFRESH_TOKEN = "cobank_toman_refresh_token"
+    COBANK_SETTLE_WITH_BANK_CARD = "cobank_settle_with_bank_card"
+    COBANK_DEPOSIT_THRESHOLD = "cobank_deposit_threshold"
+    COBANK_DEPOSIT_COUNT = "cobank_deposit_count"
+    SHETAB_DEPOSIT_AMOUNT_THRESHOLD_FOR_COBANK = (
+        "shetab_deposit_amount_threshold_for_cobank"
+    )
+    COBANK_AMOUNT_LAST_DAY = "cobank_amount_last_day"
+    COBANK_COUNT_REGISTRATION = "cobank_count_registration"
+    COBANK_ENABLE_REGISTRATION = "cobank_enable_registration"
+    COBANK_JIBIT_ACCESS_TOKEN = "cobank_jibit_access_token"
+    COBANK_JIBIT_REFRESH_TOKEN = "cobank_jibit_refresh_token"
+    COBANK_DEPOSIT_COUNT_LEVEL_ONE = "cobank_deposit_count_level_one"
+    SHETAB_DEPOSIT_AMOUNT_THRESHOLD_FOR_COBANK_LEVEL_ONE = (
+        "shetab_deposit_amount_threshold_for_cobank_level_one"
+    )
+    COBANK_AMOUNT_LAST_DAY_LEVEL_ONE = "cobank_amount_last_day_level_one"
+    COBANK_COUNT_REGISTRATION_LEVEL_ONE = "cobank_count_registration_level_one"
+    COBANK_ENABLE_REGISTRATION_LEVEL_ONE = "cobank_enable_registration_level_one"
+    COBANK_MAX_REFUND_INQUIRY_RETRIES = "cobank_max_refund_inquiry_retries"
+    COBANK_WITHDRAW_BANKS = "cobank_withdraw_banks"
+    COBANK_DEPOSIT_FEE = "cobank_deposit_fee"
+    COBANK_WITHDRAW_CHECK_FEATURE_FLAG = "cobank_withdraw_check_feature_flag"
+    COBANK_WITHDRAW_ENABLED = "cobank_withdraw_enabled"
+    COBANK_WITHDRAW_LIMITS = "cobank_withdraw_limits"
+    COBANK_WITHDRAW_FEE = "cobank_withdraw_fee"
+
+
+class WithdrawSettingCode(Enum):
+    MAX_VERIFIED_WITHDRAWAL_REQUEST = "max_verified_withdrawal_request"
+    MAX_NEW_WITHDRAWAL_REQUEST = "max_new_withdrawal_request"
+
+
+class BankID(Enum):
+    CENTRALBANK = (10, "بانک‌مرکزی")
+    SANATOMADAN = (11, "صنعت‌و‌معدن")
+    MELLAT = (12, "ملت")
+    REFAH = (13, "رفاه")
+    MASKAN = (14, "مسکن")
+    SEPAH = (15, "سپه")
+    KESHAVARZI = (16, "کشاورزی")
+    MELLI = (17, "ملی")
+    TEJARAT = (18, "تجارت")
+    SADERAT = (19, "صادرات")
+    TOSEESADERAT = (20, "توسعه‌صادرات")
+    POSTBANK = (21, "پست‌بانک")
+    TOSEETAAVON = (22, "توسعه‌تعاون")
+    TOSEE = (51, "موسسه‌اعتباری‌توسعه")
+    GHAVAMIN = (52, "قوامین")
+    KARAFARIN = (53, "کار‌آفرین")
+    PARSIAN = (54, "پارسیان")
+    EGHTESADENOVIN = (55, "اقتصاد‌نوین")
+    SAMAN = (56, "سامان")
+    PASARGAD = (57, "پاسارگاد")
+    SARMAYEH = (58, "سرمایه")
+    SINA = (59, "سینا")
+    MEHREIRAN = (60, "مهر‌ایران")
+    SHAHR = (61, "شهر")
+    AYANDEH = (62, "آینده")
+    ANSAR = (63, "انصار")
+    GARDESHGARI = (64, "گردشگری")
+    HEKMATEIRANINAN = (65, "حکمت‌ایرانیان")
+    DEY = (66, "دی")
+    IRANZAMIN = (69, "ایران‌زمین")
+    RESALAT = (70, "رسالت")
+    KOWSAR = (73, "کوثر")
+    MELAL = (75, "موسسه‌ملل")
+    KHAVARMIANE = (78, "خاورمیانه")
+    NOOR = (80, "موسسه‌نور")
+    IRANVENEZOELA = (95, "ایران ونزوئلا")
+    VANDAR = (999, "وندار")
+    PAY = (1000, "پی")
+    MEHREGHTESAD = (1001, "مهر‌اقتصاد")
+
+    @property
+    def id(self):
+        return self.value[0]
+
+    @property
+    def fa_name(self):
+        return self.value[1]
+
+
+@dataclass
+class CobankWithdrawLimitsValues:
+    min_amount: str = str(150_000)
+    max_amount: str = str(1_000_000_000)
+    should_check_max_amount: bool = True
+
+
+@dataclass
+class CobankWithdrawFeeValues:
+    rate: float = 0.0002
+    min: int = 20_000
+    max: int = 400_000
+    chunk_size: int = 2_000_000_000
+
+
 class CobankTransferRecordStatus(Enum):
     NEW = "New"
     SENT_TO_PROVIDER = "Sent to provider"
@@ -55,9 +174,6 @@ class CobankWithdrawResponse:
     records: Optional[List[CobankWithdrawRecordResponse]] = None
 
 
-from enum import Enum
-
-
 class CobankWithdrawErrorCode(Enum):
     UNACCEPTED_DISCLAIMER_ERROR = (
         "UnAcceptedDisclaimerError"  # کاربر دیسکلایمر کیف‌پول اسپات را تایید نکرده.
@@ -85,7 +201,6 @@ class CobankWithdrawPaginatedError:
     status: str = "failed"
     code: CobankWithdrawErrorCode = ""
     message: str = ""
-
 
 
 class WithdrawRequestStatus(Enum):
