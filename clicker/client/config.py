@@ -26,7 +26,7 @@ class AdminConfig(BaseModel):
     @computed_field
     @property
     def domain(self) -> str:
-        return urlparse(self.base_url).hostname
+        return urlparse(self.ADMIN_BASE_URL).hostname
 
     @computed_field
     @property
