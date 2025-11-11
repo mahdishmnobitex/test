@@ -65,7 +65,7 @@ def setup_withdraw_admin_settings():
         (50_000_000, 70_000),
         (10_000_000, 50_000),
         (150_000, 30_000),
-        (100_000_001, 30_000),
+        (100_000_001, 70_000),
     ],
 )
 def test_cobank_withdraw_fee_calculation(cobank_user_bank_id, amount, expected_fee):
