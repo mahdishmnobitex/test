@@ -652,7 +652,7 @@ class ApiCall(LogMixin):
         self,
         key: FeatureFlagsEnum,
         user_mobile_number: str,
-        status: FeatureFlagStatusEnum = None,
+        status: FeatureFlagStatusEnum,
         action: str = AdminCRUDActionMode,
     ):
         """
