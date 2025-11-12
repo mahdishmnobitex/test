@@ -1,7 +1,5 @@
 from dataclasses import dataclass
 from enum import Enum
-import enum
-from pyexpat import features
 
 
 class FeatureFlagsEnum(Enum):

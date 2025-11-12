@@ -554,7 +554,7 @@ class ApiCall(LogMixin):
         """
         self.check_admin_config()
         admin_setting_url = (
-            f"{self._admin_config.ADMIN_BASE_URL}management/nobitex-settings"
+            f"{self._admin_config.ADMIN_BASE_URL}/management/nobitex-settings"
         )
         if self._admin_csrfmiddlewaretoken is None:
             self._get_initial_token()
@@ -616,7 +616,7 @@ class ApiCall(LogMixin):
 
         update_cache_response = self._admin_session.request(
             method="POST",
-            url=f"{self._admin_config.ADMIN_BASE_URL}testnet/cache-delete/",
+            url=f"{self._admin_config.ADMIN_BASE_URL}/testnet/cache-delete/",
             headers={
                 "Origin": self._admin_origin,
             },
@@ -665,21 +665,21 @@ class ApiCall(LogMixin):
         self,
         key: FeatureFlagsEnum,
         user_mobile_number: str,
-        status: FeatureFlagStatusEnum,
-        action: str = AdminCRUDActionMode,
+        action: AdminCRUDActionMode,
+        status: FeatureFlagStatusEnum = None,
     ):
         """
         Updates, creates, or deletes a user feature flag.
         HINT:
-            - If `action` = "UPDATE":
+            - If action = AdminCRUDActionMode.CREATE:
                 Updates the existing feature flag with the provided `status`.
                 Raises an error if the flag does not exist.
 
-            - If `action` = "DELETE":
+            - If action = AdminCRUDActionMode.DELETE:
                 Deletes the existing feature flag if it exists.
                 If it does not exist, no action is taken.
 
-            - If `action` = "CREATE":
+            - If action = AdminCRUDActionMode.UPDATE:
                 Creates a new feature flag with the provided `status`.
                 If the flag already exists, no new one is created.
 
@@ -687,7 +687,7 @@ class ApiCall(LogMixin):
         self.check_admin_config()
         if not isinstance(key, FeatureFlagsEnum):
             raise ValueError("key must be a FeatureFlagsEnum")
-        if not isinstance(status, FeatureFlagStatusEnum):
+        if not isinstance(status, FeatureFlagStatusEnum) and status:
             raise ValueError("status must be a FeatureFlagStatusEnum")
 
         user = self.fetch_user_data(user_mobile_number)
@@ -697,7 +697,7 @@ class ApiCall(LogMixin):
 
         feature_flag_object = self.fetch_user_feature_queue_item_id(key, user)
         user_feature_flag_url = (
-            f"{self._admin_config.ADMIN_BASE_URL}accounts/{user.uid}/features"
+            f"{self._admin_config.ADMIN_BASE_URL}/accounts/{user.uid}/features"
         )
         if self._admin_csrfmiddlewaretoken is None:
             self._get_initial_token()
