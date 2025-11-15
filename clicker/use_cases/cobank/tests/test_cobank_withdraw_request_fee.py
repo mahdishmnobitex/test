@@ -8,9 +8,9 @@ from clicker.use_cases.cobank.models.models import (
     CobankWithdrawLimitsValues,
     CobankWithdrawFeeValues,
 )
-from clicker.use_cases.cobank.tests.helpers import (
-    fetch_cobank_withraw_request,
-    create_withdraw_request,
+from clicker.use_cases.cobank.tests.helpers import create_withdraw_request
+from clicker.use_cases.cobank.models.db_models.cobankwithdrawrequest import (
+    CoBankWithdrawRequestModel,
 )
 
 
@@ -73,7 +73,7 @@ def test_cobank_withdraw_fee_calculation(cobank_user_bank_id, amount, expected_f
         cobank_user_bank_id=cobank_user_bank_id, amount=amount
     )
     withdraw_id = response.id
-    record = fetch_cobank_withraw_request(
+    record = CoBankWithdrawRequestModel().fetch_by_id(
         CoBankWithdrawRequestId=withdraw_id.replace("CW", "")
     )
     assert Decimal(record.fee) == Decimal(expected_fee)
