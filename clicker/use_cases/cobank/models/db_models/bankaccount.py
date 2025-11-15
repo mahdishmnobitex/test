@@ -1,11 +1,18 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional, Any, Dict
-from clicker.use_cases.cobank.methods import Cobank
+from clicker.client.DatabaseBaseModelQuerier import DatabaseBaseModelQuerier
 
 
 @dataclass
-class BankAccountModel:
+class BankAccount(DatabaseBaseModelQuerier):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+    @property
+    def table_name(self):
+        return "accounts_bankaccount"
+
     id: int
     account_number: str
     shaba_number: str
@@ -15,43 +22,10 @@ class BankAccountModel:
     user_id: int
     created_at: datetime
     status: int
-    considerations: Optional[str] = None
-    api_verification: Optional[Dict[str, Any]] = field(default_factory=dict)
-    kv_data: Optional[Any] = None
-    bank_id: Optional[int] = None
-    is_deleted: bool = False
-    is_temporary: bool = False
-    is_from_bank_card: bool = False
-
-
-def fetch_cobank_bankaccount(bank_account_id: int) -> BankAccountModel:
-    """
-    Fetch a BankAccountModel from the CoBank system by ID.
-    """
-    cobank = Cobank()
-
-    query = f"""
-        SELECT
-            id,
-            account_number,
-            shaba_number,
-            owner_name,
-            bank_name,
-            confirmed,
-            user_id,
-            created_at,
-            status,
-            considerations,
-            api_verification,
-            kv_data,
-            bank_id,
-            is_deleted,
-            is_temporary,
-            is_from_bank_card
-        FROM accounts_bankaccount
-        WHERE id = {bank_account_id}
-        LIMIT 1
-    """
-
-    result = cobank.api.execute_sql_query(query)[0]
-    return BankAccountModel(**result)
+    considerations: Optional[str]
+    api_verification: Optional[Dict[str, Any]]
+    kv_data: Optional[Any]
+    bank_id: Optional[int]
+    is_deleted: bool
+    is_temporary: bool
+    is_from_bank_card: bool
