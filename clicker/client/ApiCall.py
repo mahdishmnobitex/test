@@ -636,26 +636,7 @@ class ApiCall(LogMixin):
         else:
             raise ValueError("Failed to get csrfmiddlewaretoken token")
 
-    def fetch_user_data(self, user_mobile_number: str) -> UserRecord:
-        self.check_admin_config()
-        user = self.execute_sql_query(
-            f"SELECT id,username,email,mobile,national_code,user_type,uid from accounts_user where mobile = '{user_mobile_number}' limit 1 "
-        )[0]
-
-        user["uid"] = user.get("uid", "").replace("-", "")
-        return UserRecord(**user)
-
-    def fetch_user_feature_queue_item_id(
-        self, key: FeatureFlagsEnum, user: UserRecord
-    ) -> QueueItemRecord:
-        self.check_admin_config()
-        record = self.execute_sql_query(
-            f"SELECT id,feature,status,user_id from features_queueitem where user_id = '{user.id}' and feature = {key.id} limit 1 "
-        )
-        if record:
-            return QueueItemRecord(**record[0])
-        else:
-            return None
+  
 
     def check_admin_config(self) -> None:
         if not self.is_admin_configured:
