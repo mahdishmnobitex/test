@@ -1,7 +1,7 @@
 from typing import Union, List
 from clicker.client.base_service import BaseService
 import threading
-from clicker.use_cases.cobank.models import (
+from clicker.use_cases.cobank.models.models import (
     CobankWithdrawRecordResponse,
     CobankWithdrawRequestBody,
     CobankWithdrawResponse,
@@ -128,7 +128,7 @@ class Cobank(BaseService):
             )
             raise
 
-    def get_cobank_withdrawBanks(self,expected_status_code=200) -> List:
+    def get_cobank_withdrawBanks(self, expected_status_code=200) -> List:
         try:
             return self.call(
                 method="get",
@@ -141,7 +141,7 @@ class Cobank(BaseService):
             raise
 
     def get_users_wallets_withdraws_list(
-        self, page=1, wallet_type="all",expected_status_code=200
+        self, page=1, wallet_type="all", expected_status_code=200
     ) -> List[UserWithdrawRequestHistory]:
         withdraws = []
         try:

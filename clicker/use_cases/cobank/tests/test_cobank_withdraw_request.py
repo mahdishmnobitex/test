@@ -2,7 +2,7 @@ import pytest, random, json
 from typing import Union
 from dataclasses import asdict
 from clicker.use_cases.cobank.methods import Cobank
-from clicker.use_cases.cobank.models import (
+from clicker.use_cases.cobank.models.models import (
     CobankWithdrawRequestBody,
     CobankWithdrawResponse,
     WithdrawRequestStatus,

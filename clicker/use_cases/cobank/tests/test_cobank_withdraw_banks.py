@@ -1,6 +1,6 @@
 import pytest, random, json
 from clicker.use_cases.cobank.methods import Cobank
-from clicker.use_cases.cobank.models import (
+from clicker.use_cases.cobank.models.models import (
     CobankSettingCode,
     BankID,
 )

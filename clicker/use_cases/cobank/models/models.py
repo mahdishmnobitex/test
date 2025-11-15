@@ -59,45 +59,46 @@ class WithdrawSettingCode(Enum):
 
 
 class BankID(Enum):
-    CENTRALBANK = (10, "بانک‌مرکزی")
-    SANATOMADAN = (11, "صنعت‌و‌معدن")
-    MELLAT = (12, "ملت")
-    REFAH = (13, "رفاه")
-    MASKAN = (14, "مسکن")
-    SEPAH = (15, "سپه")
-    KESHAVARZI = (16, "کشاورزی")
-    MELLI = (17, "ملی")
-    TEJARAT = (18, "تجارت")
-    SADERAT = (19, "صادرات")
-    TOSEESADERAT = (20, "توسعه‌صادرات")
-    POSTBANK = (21, "پست‌بانک")
-    TOSEETAAVON = (22, "توسعه‌تعاون")
-    TOSEE = (51, "موسسه‌اعتباری‌توسعه")
-    GHAVAMIN = (52, "قوامین")
-    KARAFARIN = (53, "کار‌آفرین")
-    PARSIAN = (54, "پارسیان")
-    EGHTESADENOVIN = (55, "اقتصاد‌نوین")
-    SAMAN = (56, "سامان")
-    PASARGAD = (57, "پاسارگاد")
-    SARMAYEH = (58, "سرمایه")
-    SINA = (59, "سینا")
-    MEHREIRAN = (60, "مهر‌ایران")
-    SHAHR = (61, "شهر")
-    AYANDEH = (62, "آینده")
-    ANSAR = (63, "انصار")
-    GARDESHGARI = (64, "گردشگری")
-    HEKMATEIRANINAN = (65, "حکمت‌ایرانیان")
-    DEY = (66, "دی")
-    IRANZAMIN = (69, "ایران‌زمین")
-    RESALAT = (70, "رسالت")
-    KOWSAR = (73, "کوثر")
-    MELAL = (75, "موسسه‌ملل")
-    KHAVARMIANE = (78, "خاورمیانه")
-    NOOR = (80, "موسسه‌نور")
-    IRANVENEZOELA = (95, "ایران ونزوئلا")
-    VANDAR = (999, "وندار")
-    PAY = (1000, "پی")
-    MEHREGHTESAD = (1001, "مهر‌اقتصاد")
+    CENTRALBANK = (10, "centralbank", "بانک‌مرکزی")
+    SANATOMADAN = (11, "sanatomadan", "صنعت‌و‌معدن")
+    MELLAT = (12, "mellat", "ملت")
+    REFAH = (13, "refah", "رفاه")
+    MASKAN = (14, "maskan", "مسکن")
+    SEPAH = (15, "sepah", "سپه")
+    KESHAVARZI = (16, "keshavarzi", "کشاورزی")
+    MELLI = (17, "melli", "ملی")
+    TEJARAT = (18, "tejarat", "تجارت")
+    SADERAT = (19, "saderat", "صادرات")
+    TOSEESADERAT = (20, "toseesaderat", "توسعه‌صادرات")
+    POSTBANK = (21, "postbank", "پست‌بانک")
+    TOSEETAAVON = (22, "toseetaavon", "توسعه‌تعاون")
+    TOSEE = (51, "tosee", "موسسه‌اعتباری‌توسعه")
+    GHAVAMIN = (52, "ghavamin", "قوامین")
+    KARAFARIN = (53, "karafarin", "کار‌آفرین")
+    PARSIAN = (54, "parsian", "پارسیان")
+    EGHTESADENOVIN = (55, "eghtesadenovin", "اقتصاد‌نوین")
+    SAMAN = (56, "saman", "سامان")
+    PASARGAD = (57, "pasargad", "پاسارگاد")
+    SARMAYEH = (58, "sarmayeh", "سرمایه")
+    SINA = (59, "sina", "سینا")
+    MEHREIRAN = (60, "mehreiran", "مهر‌ایران")
+    SHAHR = (61, "shahr", "شهر")
+    AYANDEH = (62, "ayandeh", "آینده")
+    ANSAR = (63, "ansar", "انصار")
+    GARDESHgARI = (64, "gardeshgari", "گردشگری")
+    HEKMATEIRANINAN = (65, "hekmateiraninan", "حکمت‌ایرانیان")
+    DEY = (66, "dey", "دی")
+    IRANZAMIN = (69, "iranzamin", "ایران‌زمین")
+    RESALAT = (70, "resalat", "رسالت")
+    KOWSAR = (73, "kowsar", "کوثر")
+    MELAL = (75, "melal", "موسسه‌ملل")
+    KHAVARMIANE = (78, "khavarmiane", "خاورمیانه")
+    MEHREEGHTESAD = (79, "mehreeghtesad", "مهراقتصاد")
+    NOOR = (80, "noor", "موسسه‌نور")
+    IRANVENEZUELA = (95, "iranvenezuela", "ایران ونزوئلا")
+    PAYIR = (997, "payir", "پی")
+    JIBIT = (998, "jibit", "جیبیت")
+    VANDAR = (999, "vandar", "وندار")
 
     @property
     def id(self):
@@ -230,17 +231,3 @@ class UserWithdrawRequestHistory:
     is_cancelable: bool
     network: str
     invoice: Optional[str]
-
-
-@dataclass
-class CoBankWithdrawRequestModel:
-    id: int
-    amount: float
-    status: str
-    created_at: datetime
-    fee: Optional[float] = None
-    updated_at: Optional[datetime] = None
-    settlement_id: Optional[int] = None
-    target_account_id: Optional[int] = None
-    transaction_id: Optional[str] = None
-    wallet_id: Optional[int] = None

@@ -2,14 +2,14 @@ import pytest, json
 from dataclasses import asdict
 from decimal import Decimal
 from clicker.use_cases.cobank.methods import Cobank
-from clicker.use_cases.cobank.models import (
+from clicker.use_cases.cobank.models.models import (
     CobankSettingCode,
     BankID,
     CobankWithdrawLimitsValues,
     CobankWithdrawFeeValues,
 )
 from clicker.use_cases.cobank.tests.helpers import (
-    fetch_cobank_withraw_fee,
+    fetch_cobank_withraw_request,
     create_withdraw_request,
 )
 
@@ -73,7 +73,7 @@ def test_cobank_withdraw_fee_calculation(cobank_user_bank_id, amount, expected_f
         cobank_user_bank_id=cobank_user_bank_id, amount=amount
     )
     withdraw_id = response.id
-    record = fetch_cobank_withraw_fee(
+    record = fetch_cobank_withraw_request(
         CoBankWithdrawRequestId=withdraw_id.replace("CW", "")
     )
     assert Decimal(record.fee) == Decimal(expected_fee)
