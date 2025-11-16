@@ -5,7 +5,7 @@ from clicker.client.DatabaseBaseModelQuerier import DatabaseBaseModelQuerier
 
 
 @dataclass
-class CoBankWithdrawRequestModel(DatabaseBaseModelQuerier):
+class CoBankWithdrawRequest(DatabaseBaseModelQuerier):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
 
