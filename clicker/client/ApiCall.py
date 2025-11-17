@@ -714,6 +714,16 @@ class ApiCall(LogMixin):
                     status=status,
                     action=AdminCRUDActionMode.CREATE,
                 )
+            if (
+                feature_flag_object.feature == str(key.id)
+                and feature_flag_object.status == str(status.id)
+                and feature_flag_object.user_id == str(user.id)
+            ):
+                self.log(
+                    "DEBUG",
+                    "Feature flag queue item value matches the requested value; no update needed.",
+                )
+                return
 
             url = (f"{user_feature_flag_url}/{feature_flag_object.id}/update",)
             resp = self._admin_session.request(
