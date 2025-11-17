@@ -73,8 +73,6 @@ def test_cobank_withdraw_fee_calculation(cobank_user_bank_id, amount, expected_f
         cobank_user_bank_id=cobank_user_bank_id, amount=amount
     )
     withdraw_id = response.id
-    record = CoBankWithdrawRequest().fetch_by_id(
-        CoBankWithdrawRequestId=withdraw_id.replace("CW", "")
-    )
+    record = CoBankWithdrawRequest().fetch_by_id(withdraw_id.replace("CW", ""))
     assert Decimal(record.fee) == Decimal(expected_fee)
     assert Decimal(record.amount) == Decimal(amount)

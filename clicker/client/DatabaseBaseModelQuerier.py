@@ -1,5 +1,5 @@
 from dataclasses import dataclass, fields
-from typing import Type, TypeVar, List
+from typing import Type, TypeVar, List, Self
 from clicker.client.ApiCall import ApiCall
 from abc import ABC, abstractmethod
 
@@ -25,7 +25,7 @@ class DatabaseBaseModelQuerier(ABC):
         pass
 
     @classmethod
-    def fetch(self: Type[T], limit: int = 100, **filters) -> List[T]:
+    def fetch(self: Type[T], limit: int = 100, **filters) -> List[T | Self]:
         all_field_names = {f.name for f in fields(self)}
         conditions = []
 
@@ -48,5 +48,5 @@ class DatabaseBaseModelQuerier(ABC):
         results = ApiCall().execute_sql_query(query)
         return [self(**r) for r in results]
 
-    def fetch_by_id(self, id: int) -> List[T]:
-        return self.fetch(id=id)
+    def fetch_by_id(self, id: int) -> T | Self:
+        return self.fetch(id=id)[0]
