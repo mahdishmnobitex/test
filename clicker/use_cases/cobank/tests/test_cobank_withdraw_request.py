@@ -10,15 +10,18 @@ from clicker.use_cases.cobank.models.models import (
     BankID,
     CobankWithdrawLimitsValues,
 )
-from clicker.client.models import (
+from clicker.client.models.db_models.queueitem import (
     FeatureFlagsEnum,
     FeatureFlagStatusEnum,
-    AdminCRUDActionMode,
 )
+from clicker.client.models.admin_crud_action_mode import AdminCRUDActionMode
 from clicker.use_cases.cobank.tests.helpers import (
     create_withdraw_request,
     get_cobank_withdraw_request,
 )
+from clicker.use_cases.cobank.fixtures.cobank_withdraw_admin_settings import (
+    setup_withdraw_admin_settings,
+)  # auto-use fixture
 
 
 @pytest.fixture
@@ -29,29 +32,6 @@ def cobank_user_bank_id() -> int:
 @pytest.fixture
 def cobank_user_mobile() -> str:
     return "09389373005"
-
-
-@pytest.fixture(scope="module", autouse=True)
-def setup_withdraw_admin_settings():
-    cobank = Cobank()
-    cobank.api.update_admin_settings(
-        key=CobankSettingCode.COBANK_WITHDRAW_BANKS.value,
-        value=json.dumps([BankID.SADERAT.id]),
-    )
-    cobank.api.update_admin_settings(
-        key=CobankSettingCode.COBANK_WITHDRAW_CHECK_FEATURE_FLAG.value, value="no"
-    )
-    cobank.api.update_admin_settings(
-        key=CobankSettingCode.COBANK_WITHDRAW_ENABLED.value, value="yes"
-    )
-    cobank.api.update_admin_settings(key=CobankSettingCode.COBANK_WITHDRAW_LIMITS.value)
-    cobank.api.update_admin_settings(key=CobankSettingCode.COBANK_WITHDRAW_FEE.value)
-    cobank.api.update_admin_settings(
-        key=WithdrawSettingCode.MAX_NEW_WITHDRAWAL_REQUEST.value, value="1000"
-    )
-    cobank.api.update_admin_settings(
-        key=WithdrawSettingCode.MAX_VERIFIED_WITHDRAWAL_REQUEST.value, value="1000"
-    )
 
 
 @pytest.mark.cobank_withdraw
@@ -66,7 +46,7 @@ def test_create_cobank_withdraw_request(cobank_user_bank_id):
     assert withdraw_response.id.startswith("CW")
     assert withdraw_response.status == WithdrawRequestStatus.new.value
     assert withdraw_response.amount == str(amount)
-    assert withdraw_response.fulfilledAmount is None
+    assert withdraw_response.fulfilledAmount == None
     assert withdraw_response.bankAccountId == cobank_user_bank_id
     assert withdraw_response.records == []
 
@@ -100,6 +80,7 @@ def test_create_cobank_withdraw_below_min(cobank_user_bank_id):
                 )
             )
         ),
+        action=AdminCRUDActionMode.UPDATE,
     )
     response = cobank.post_cobank_withdraw(
         request=CobankWithdrawRequestBody(
@@ -115,7 +96,9 @@ def test_create_cobank_withdraw_below_min(cobank_user_bank_id):
 def test_create_withdraw_with_not_cobank_banks(cobank_user_bank_id):
     cobank = Cobank()
     cobank.api.update_admin_settings(
-        key=CobankSettingCode.COBANK_WITHDRAW_BANKS.value, value=json.dumps([])
+        key=CobankSettingCode.COBANK_WITHDRAW_BANKS.value,
+        value=json.dumps([]),
+        action=AdminCRUDActionMode.UPDATE,
     )
     response = create_withdraw_request(cobank_user_bank_id)
     assert response.id.startswith("W")
@@ -124,7 +107,10 @@ def test_create_withdraw_with_not_cobank_banks(cobank_user_bank_id):
 @pytest.mark.cobank_withdraw
 def test_create_withdraw_with_zero_amount(cobank_user_bank_id):
     cobank = Cobank()
-    cobank.api.update_admin_settings(key=CobankSettingCode.COBANK_WITHDRAW_LIMITS.value)
+    cobank.api.update_admin_settings(
+        key=CobankSettingCode.COBANK_WITHDRAW_LIMITS.value,
+        action=AdminCRUDActionMode.UPDATE,
+    )
 
     response = cobank.post_cobank_withdraw(
         request=CobankWithdrawRequestBody(
@@ -147,7 +133,10 @@ def test_create_withdraw_with_zero_amount(cobank_user_bank_id):
 @pytest.mark.cobank_withdraw
 def test_create_withdraw_with_negative_amount(cobank_user_bank_id):
     cobank = Cobank()
-    cobank.api.update_admin_settings(key=CobankSettingCode.COBANK_WITHDRAW_LIMITS.value)
+    cobank.api.update_admin_settings(
+        key=CobankSettingCode.COBANK_WITHDRAW_LIMITS.value,
+        action=AdminCRUDActionMode.UPDATE,
+    )
 
     response = cobank.post_cobank_withdraw(
         request=CobankWithdrawRequestBody(
@@ -171,7 +160,10 @@ def test_create_withdraw_with_negative_amount(cobank_user_bank_id):
 @pytest.mark.cobank_withdraw
 def test_create_withdraw_with_bank_not_found(cobank_user_bank_id):
     cobank = Cobank()
-    cobank.api.update_admin_settings(key=CobankSettingCode.COBANK_WITHDRAW_LIMITS.value)
+    cobank.api.update_admin_settings(
+        key=CobankSettingCode.COBANK_WITHDRAW_LIMITS.value,
+        action=AdminCRUDActionMode.UPDATE,
+    )
 
     response = cobank.post_cobank_withdraw(
         request=CobankWithdrawRequestBody(
@@ -220,17 +212,22 @@ def test_withdraw_request_with_missing_flags(
     # Configure allowed banks
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_BANKS.value,
-        value=json.dumps([BankID.SADERAT.id]),
+        value=json.dumps(
+            [BankID.SADERAT.id],
+        ),
+        action=AdminCRUDActionMode.UPDATE,
     )
 
     # Configure system-level settings
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_CHECK_FEATURE_FLAG.value,
         value=cobank_withdraw_check_feature_flag,
+        action=AdminCRUDActionMode.UPDATE,
     )
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_ENABLED.value,
         value=cobank_withdraw_enabled,
+        action=AdminCRUDActionMode.UPDATE,
     )
 
     # Configure user-level feature flag
@@ -268,16 +265,19 @@ def test_withdraw_request_with_deleted_flag(
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_BANKS.value,
         value=json.dumps([BankID.SADERAT.id]),
+        action=AdminCRUDActionMode.UPDATE,
     )
 
     # Configure system-level settings
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_CHECK_FEATURE_FLAG.value,
         value="yes",
+        action=AdminCRUDActionMode.UPDATE,
     )
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_ENABLED.value,
         value="yes",
+        action=AdminCRUDActionMode.UPDATE,
     )
 
     # Configure user-level feature flag
@@ -303,16 +303,19 @@ def test_withdraw_request_with_waiting_flag(
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_BANKS.value,
         value=json.dumps([BankID.SADERAT.id]),
+        action=AdminCRUDActionMode.UPDATE,
     )
 
     # Configure system-level settings
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_CHECK_FEATURE_FLAG.value,
         value="yes",
+        action=AdminCRUDActionMode.UPDATE,
     )
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_ENABLED.value,
         value="yes",
+        action=AdminCRUDActionMode.UPDATE,
     )
 
     # Configure user-level feature flag

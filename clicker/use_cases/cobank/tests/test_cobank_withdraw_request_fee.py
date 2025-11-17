@@ -12,7 +12,10 @@ from clicker.use_cases.cobank.tests.helpers import create_withdraw_request
 from clicker.use_cases.cobank.models.db_models.cobankwithdrawrequest import (
     CoBankWithdrawRequest,
 )
-
+from clicker.client.models.admin_crud_action_mode import AdminCRUDActionMode
+from clicker.use_cases.cobank.fixtures.cobank_withdraw_admin_settings import (
+    setup_withdraw_admin_settings,
+) # auto-use fixture 
 
 @pytest.fixture
 def cobank_user_bank_id() -> int:
@@ -30,16 +33,22 @@ def setup_withdraw_admin_settings():
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_BANKS.value,
         value=json.dumps([BankID.SADERAT.id]),
+        action=AdminCRUDActionMode.UPDATE,
     )
     cobank.api.update_admin_settings(
-        key=CobankSettingCode.COBANK_WITHDRAW_CHECK_FEATURE_FLAG.value, value="no"
+        key=CobankSettingCode.COBANK_WITHDRAW_CHECK_FEATURE_FLAG.value,
+        value="no",
+        action=AdminCRUDActionMode.UPDATE,
     )
     cobank.api.update_admin_settings(
-        key=CobankSettingCode.COBANK_WITHDRAW_ENABLED.value, value="yes"
+        key=CobankSettingCode.COBANK_WITHDRAW_ENABLED.value,
+        value="yes",
+        action=AdminCRUDActionMode.UPDATE,
     )
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_LIMITS.value,
         value=json.dumps(asdict(CobankWithdrawLimitsValues())),
+        action=AdminCRUDActionMode.UPDATE,
     )
     cobank.api.update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_FEE.value,
@@ -53,6 +62,7 @@ def setup_withdraw_admin_settings():
                 )
             )
         ),
+        action=AdminCRUDActionMode.UPDATE,
     )
 
 
