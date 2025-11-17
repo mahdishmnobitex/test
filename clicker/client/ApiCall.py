@@ -18,12 +18,14 @@ from bs4 import BeautifulSoup
 import sqlglot
 from sqlglot import exp
 from clicker.client.logger import LogMixin
-from clicker.client.models import (
-    FeatureFlagStatusEnum,
+from clicker.client.models.db_models.queueitem import (
     FeatureFlagsEnum,
-    QueueItemRecord,
+    FeatureFlagStatusEnum,
+    QueueItem,
+)
+from clicker.client.models.db_models.user import User
+from clicker.client.models.admin_crud_action_mode import (
     AdminCRUDActionMode,
-    UserRecord,
 )
 
 _SQL_FORBID_NODES = (
@@ -636,24 +638,24 @@ class ApiCall(LogMixin):
         else:
             raise ValueError("Failed to get csrfmiddlewaretoken token")
 
-    def fetch_user_data(self, user_mobile_number: str) -> UserRecord:
+    def fetch_user_account_by_number(self, user_mobile_number: str) -> User:
         self.check_admin_config()
         user = self.execute_sql_query(
             f"SELECT id,username,email,mobile,national_code,user_type,uid from accounts_user where mobile = '{user_mobile_number}' limit 1 "
         )[0]
 
         user["uid"] = user.get("uid", "").replace("-", "")
-        return UserRecord(**user)
+        return User(**user)
 
     def fetch_user_feature_queue_item_id(
-        self, key: FeatureFlagsEnum, user: UserRecord
-    ) -> QueueItemRecord:
+        self, key: FeatureFlagsEnum, user: User
+    ) -> QueueItem:
         self.check_admin_config()
         record = self.execute_sql_query(
             f"SELECT id,feature,status,user_id from features_queueitem where user_id = '{user.id}' and feature = {key.id} limit 1 "
         )
         if record:
-            return QueueItemRecord(**record[0])
+            return QueueItem(**record[0])
         else:
             return None
 
@@ -690,7 +692,7 @@ class ApiCall(LogMixin):
         if not isinstance(status, FeatureFlagStatusEnum) and status:
             raise ValueError("status must be a FeatureFlagStatusEnum")
 
-        user = self.fetch_user_data(user_mobile_number)
+        user = self.fetch_user_account_by_number(user_mobile_number)
 
         if not user:
             raise RuntimeError(f"User with mobile= {user_mobile_number}not found.")
@@ -725,7 +727,6 @@ class ApiCall(LogMixin):
                 )
                 return
 
-            url = (f"{user_feature_flag_url}/{feature_flag_object.id}/update",)
             resp = self._admin_session.request(
                 method="POST",
                 url=f"{user_feature_flag_url}/{feature_flag_object.id}/update",
@@ -767,9 +768,14 @@ class ApiCall(LogMixin):
             if feature_flag_object:
                 self.log(
                     "DEBUG",
-                    f"The feature flag {key.value} for user {user_mobile_number} has already been created.",
+                    f"The feature flag {key.value} for user {user_mobile_number} has already been created. Trying to update ...",
                 )
-                return
+                return self.update_user_feature_flag(
+                    key=key,
+                    user_mobile_number=user_mobile_number,
+                    status=status,
+                    action=AdminCRUDActionMode.UPDATE,
+                )
 
             resp = self._admin_session.request(
                 method="POST",

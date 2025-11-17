@@ -91,25 +91,8 @@ class FeatureFlagStatusEnum(Enum):
 
 
 @dataclass
-class QueueItemRecord:
+class QueueItem:
     id: int
     feature: int
     status: int
     user_id: int
-
-
-class AdminCRUDActionMode(Enum):
-    CREATE = "CREATE"
-    DELETE = "DELETE"
-    UPDATE = "UPDATE"
-
-
-@dataclass
-class UserRecord:
-    id: int
-    username: str
-    email: str
-    mobile: str
-    national_code: str
-    user_type: str
-    uid: str
