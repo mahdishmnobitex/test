@@ -2,6 +2,8 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Optional, Any, Dict
 from clicker.client.DatabaseBaseModelQuerier import DatabaseBaseModelQuerier
+from clicker.use_cases.cobank.models.db_models.cobankrefund import CoBankRefund
+from clicker.use_cases.cobank.models.db_models.cobanksettlement import CobankSettlement
 
 
 @dataclass
@@ -29,8 +31,8 @@ class CobankTransfer(DatabaseBaseModelQuerier):
     provider_info: Optional[Dict[str, Any]]
     parent_transfer_id: Optional[int]
     record_type: int
-    refund_request_id: Optional[int]
-    settlement_id: Optional[int]
+    refund_request_id: CoBankRefund
+    settlement_id: CobankSettlement
     entity_type: Optional[int]
     provider_created_at: Optional[datetime]
     provider_updated_at: Optional[datetime]

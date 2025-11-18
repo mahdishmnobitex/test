@@ -6,18 +6,19 @@ from enum import Enum
 
 class CobankCronCodeNames(Enum):
     RefreshTokenCron = ""
-    GetStatementsCron = ""
+    GetStatementsCron = "cobank.get_statements"
     GetDailyStatementsCron = ""
     GetAccountsCron = ""
-    SettleDepositsCron = ""
+    SettleDepositsCron = "cobank.settle_deposits"
     SettlePendingDepositsAutomaticallyCron = ""
     GetCardsCron = ""
-    RefundRequestsHandlerCron = "send_refund_requests"
-    RefundInquiryRequestsHandlerCron = "inquiry_refund_requests"
+    RefundRequestsHandlerCron = "cobank.send_to_provider_refund_requests"
+    RefundInquiryRequestsHandlerCron = "cobank.inquiry_from_provider_refund_requests"
     RefreshJibitTokenCron = ""
     CobakTransferDiffCron = ""
     SettleWithdrawRequestsCron = ""
     UpdateSettlementsCron = ""
+    CobankTransferDiffCron = "cobank.update_cobank_transfers"
 
 
 class CobankSettingCode(Enum):
@@ -231,3 +232,63 @@ class UserWithdrawRequestHistory:
     is_cancelable: bool
     network: str
     invoice: Optional[str]
+
+
+class StatementType(Enum):
+    DEPOSIT = 1
+    WITHDRAW = 2
+    UNKNOWN = 3
+
+
+class StatementStatus(Enum):
+    NEW = 1
+    VALIDATED = 2
+    EXECUTED = 3
+    REJECTED = 4
+    PENDING_ADMIN = 5
+    REFUNDED = 6
+
+
+class RejectionReason(Enum):
+    INELIGIBLE_USER = 1
+    SOURCE_ACCOUNT_NOT_FOUND = 2
+    SHARED_SOURCE_ACCOUNT = 3
+    OTHER = 4
+    USER_NOT_FOUND = 5
+    UNACCEPTABLE_AMOUNT = 6
+    NO_FEATURE_FLAG = 7
+    EMPTY_SOURCE_ACCOUNT = 8
+    REPEATED_REFERENCE_CODE = 9
+    OLD_TRANSACTION = 10
+    CONSIDERED_IN_BALANCE = 11
+    UNPROVEN_EFFECT_ON_BALANCE = 12
+    UNCONSIDERED_IN_BALANCE = 13
+    DISCLAIMER_NOT_SHOWN = 14
+    DISCLAIMER_NOT_VIEWED = 15
+    DISCLAIMER_NOT_ACCEPTED = 16
+    DISCLAIMER_REJECTED = 17
+    DISCLAIMER_NOT_FOUND = 18
+
+
+class BankTransactionType(Enum):
+    A2A = 1
+    C2C = 2
+    C2A = 3
+    POL = 4
+    PAYA = 5
+    SATNA = 6
+    CASH = 7
+    CORRECTIVE = 8
+    OTHER = 9
+
+class RefundStatus(Enum):
+    NEW = 1
+    INVALID = 2
+    SENT_TO_PROVIDER = 3
+    PENDING = 4
+    COMPLETED = 5
+    UNKNOWN = 6
+    PARTIAL_DONE = 7
+    MAX_INQUIRY_EXCEEDED = 8
+    SHOULD_PROCESS_MANUALLY = 9
+    COMPLETED_MANUALLY = 10

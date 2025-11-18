@@ -1,6 +1,6 @@
 from dataclasses import dataclass, fields
 from typing import Type, TypeVar, List, Self
-from clicker.client.ApiCall import ApiCall
+from clicker.client.ExplorerHandler import ExplorerHandler 
 from abc import ABC, abstractmethod
 
 
@@ -45,7 +45,7 @@ class DatabaseBaseModelQuerier(ABC):
         LIMIT {limit}
         """.strip()
 
-        results = ApiCall().execute_sql_query(query)
+        results = ExplorerHandler().execute_sql_query(query)
         return [self(**r) for r in results]
 
     def fetch_by_id(self, id: int) -> T | Self:
