@@ -24,6 +24,7 @@ from clicker.client.models.db_models.queueitem import (
     QueueItem,
 )
 from clicker.client.models.db_models.user import User
+from clicker.client.models.db_models.settings import Settings
 from clicker.client.models.admin_crud_action_mode import (
     AdminCRUDActionMode,
 )
@@ -445,15 +446,6 @@ class ApiCall(LogMixin):
             rows.append(dict(zip(headers, values)))
         return rows
 
-    def _parse_setting_code_id(self, html: str, target_code: str) -> int:
-        soup = BeautifulSoup(html, "html.parser")
-        option_tag = soup.find("option", string=target_code)
-        if option_tag and option_tag.has_attr("value"):
-            extracted_value = option_tag["value"]
-            return extracted_value
-        else:
-            return 0
-
     def execute_sql_query(
         self,
         sql: str,
@@ -536,77 +528,110 @@ class ApiCall(LogMixin):
         self.update_csrf_token(resp)
 
     def update_admin_settings(
-        self, key: str, value: str = "", delete_setting: bool = False
+        self,
+        key: str,
+        action: AdminCRUDActionMode,
+        value: str = "",
     ):
         """
-        Updates, adds, or deletes an admin setting.
+        Create, update, or delete an admin setting based on the provided action.
 
-        HINT:
-        - If the provided `key` already exists and `value` is passed, the setting will be updated.
-        - If the provided `key` already exists and `delete_setting` is true, the setting will be deleted.
-        - If the provided `key` does not exist, it will be created with the given `value`.
-        - Some setting keys may be cached, so consider clearing or refreshing the cache after updates.
+        Args:
+            key (str): The name of the setting to modify.
+            action (AdminCRUDActionMode): One of CREATE, UPDATE, or DELETE.
+            value (str, optional): The value for creation or update actions.
 
-        EXAMPLE USAGE:
-            # Update an existing admin setting
-            update_admin_settings("cobank_withdraw_banks", "[19,12]")
+        Notes:
+            - If the given `key` exists and `action` is UPDATE, the setting will be updated with `value`.
+            - If the given `key` exists and `action` is DELETE, the setting will be removed.
+            - If the given `key` does not exist and `action` is CREATE, the setting will be created with the supplied `value`.
+            - Some changes may require application cache refresh for immediate effect.
 
-            # Delete an existing admin setting
-            update_admin_settings("cobank_withdraw_banks")
+        Examples:
+            # Update a setting:
+            update_admin_settings("cobank_withdraw_banks", AdminCRUDActionMode.UPDATE, "[19,12]")
+
+            # Delete a setting:
+            update_admin_settings("cobank_withdraw_banks", AdminCRUDActionMode.DELETE)
         """
         self.check_admin_config()
+
         admin_setting_url = (
             f"{self._admin_config.ADMIN_BASE_URL}/management/nobitex-settings"
         )
+
         if self._admin_csrfmiddlewaretoken is None:
             self._get_initial_token()
 
-        settings_response = self._admin_session.request(
-            method="GET", url=admin_setting_url, params={"q": key}
+        # Fetch current setting if exists
+        setting_query = self.execute_sql_query(
+            f"SELECT id, key, value FROM base_settings WHERE key = '{key}' LIMIT 1"
         )
-        settings_response.raise_for_status()
-        self.update_csrf_token(settings_response)
-        key_id = self._parse_setting_code_id(
-            html=settings_response.text, target_code=key
-        )
-        if key_id and value:
+        current_setting = Settings(**setting_query[0]) if setting_query else None
+
+        if action == AdminCRUDActionMode.UPDATE:
+            if not current_setting:
+                self.log(
+                    "DEBUG",
+                    "Setting not found in DB for update. Trying to create...",
+                )
+                return self.update_admin_settings(
+                    key=key, action=AdminCRUDActionMode.CREATE, value=value
+                )
+
+            if current_setting.key == str(key) and current_setting.value == str(value):
+                self.log(
+                    "DEBUG",
+                    "Setting value matches the requested value; no update needed.",
+                )
+                return
+
             resp = self._admin_session.request(
                 method="POST",
                 url=f"{admin_setting_url}/edit",
-                headers={
-                    "Origin": self._admin_origin,
-                },
+                headers={"Origin": self._admin_origin},
                 data={
                     "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
                     "key": key,
-                    "pk": key_id,
+                    "pk": current_setting.id,
                     "value": value,
                 },
             )
             resp.raise_for_status()
-            self.update_csrf_token(settings_response)
-        elif key_id and delete_setting:
+
+        elif action == AdminCRUDActionMode.DELETE:
+            if not current_setting:
+                self.log(
+                    "DEBUG",
+                    f"The setting '{key}' has already been deleted.",
+                )
+                return
+
             resp = self._admin_session.request(
                 method="POST",
                 url=f"{admin_setting_url}/delete",
-                headers={
-                    "Origin": self._admin_origin,
-                },
+                headers={"Origin": self._admin_origin},
                 data={
                     "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
                     "key": key,
-                    "pk": key_id,
+                    "pk": current_setting.id,
                 },
             )
             resp.raise_for_status()
-            self.update_csrf_token(settings_response)
-        elif not key_id and value:
+
+        elif action == AdminCRUDActionMode.CREATE:
+            if current_setting:
+                self.log(
+                    "DEBUG",
+                    f"The setting with key: '{key}' has already been created. Trying to update ...",
+                )
+                return self.update_admin_settings(
+                    key=key, action=AdminCRUDActionMode.UPDATE, value=value
+                )
             resp = self._admin_session.request(
                 method="POST",
                 url=f"{admin_setting_url}/add",
-                headers={
-                    "Origin": self._admin_origin,
-                },
+                headers={"Origin": self._admin_origin},
                 data={
                     "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
                     "key": key,
@@ -614,14 +639,12 @@ class ApiCall(LogMixin):
                 },
             )
             resp.raise_for_status()
-            self.update_csrf_token(settings_response)
 
+        # Always attempt to clear cache to reflect changes immediately
         update_cache_response = self._admin_session.request(
             method="POST",
             url=f"{self._admin_config.ADMIN_BASE_URL}/testnet/cache-delete/",
-            headers={
-                "Origin": self._admin_origin,
-            },
+            headers={"Origin": self._admin_origin},
             data={
                 "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
                 "key_pattern": f"settings_{key}",
@@ -640,9 +663,12 @@ class ApiCall(LogMixin):
 
     def fetch_user_account_by_number(self, user_mobile_number: str) -> User:
         self.check_admin_config()
-        user = self.execute_sql_query(
-            f"SELECT id,username,email,mobile,national_code,user_type,uid from accounts_user where mobile = '{user_mobile_number}' limit 1 "
-        )[0]
+        users = self.execute_sql_query(
+            f"SELECT id,username,email,mobile,national_code,user_type,uid from accounts_user WHERE mobile = '{user_mobile_number}' LIMIT 1"
+        )
+        if not users:
+            raise ValueError(f"No user found with mobile number: {user_mobile_number}")
+        user = users[0]
 
         user["uid"] = user.get("uid", "").replace("-", "")
         return User(**user)
