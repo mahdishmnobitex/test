@@ -1,3 +1,5 @@
+from argparse import Action
+from math import log
 import os
 import threading
 import pyotp
@@ -16,6 +18,15 @@ from bs4 import BeautifulSoup
 import sqlglot
 from sqlglot import exp
 from clicker.client.logger import LogMixin
+from clicker.client.models.db_models.queueitem import (
+    FeatureFlagsEnum,
+    FeatureFlagStatusEnum,
+    QueueItem,
+)
+from clicker.client.models.db_models.user import User
+from clicker.client.models.admin_crud_action_mode import (
+    AdminCRUDActionMode,
+)
 
 _SQL_FORBID_NODES = (
     exp.Insert,
@@ -61,6 +72,7 @@ class ApiCall(LogMixin):
             self._otp_token = config.OTP_TOKEN
             self._token = None
             self._session = Session()
+            self.is_admin_configured = False
             current_dir = os.path.dirname(os.path.abspath(__file__))
             self._schema_dir = os.path.join(current_dir, "api_schemas")
             if not os.path.exists(self._schema_dir):
@@ -80,6 +92,9 @@ class ApiCall(LogMixin):
                     domain=self._admin_config.domain,
                 )
                 self._admin_csrfmiddlewaretoken = None
+                self._admin_origin = f"https://{self._admin_config.domain}"
+                self.is_admin_configured = True
+
             self._initialized = True
 
     def _get_schema_path(self, url: str, method: str) -> str:
@@ -388,6 +403,7 @@ class ApiCall(LogMixin):
         self.log("info", f"Logged out for {self._email}")
 
     def _get_initial_token(self) -> str:
+        self.check_admin_config()
         url = self._admin_config.ADMIN_BASE_URL
         resp = self._admin_session.get(url)
         resp.raise_for_status()
@@ -452,6 +468,7 @@ class ApiCall(LogMixin):
             ValueError: If the CSRF token cannot be retrieved.
             ValueError: If SQL query is not valid.
         """
+        self.check_admin_config()
         _validate_sql_query(sql)
         if self._admin_csrfmiddlewaretoken is None:
             self._get_initial_token()
@@ -465,7 +482,7 @@ class ApiCall(LogMixin):
         }
         headers = {
             "Content-Type": "application/x-www-form-urlencoded",
-            "Origin": f"https://{self._admin_config.domain}",
+            "Origin": self._admin_origin,
         }
         params = {"rows": self._admin_config.rows}
         resp = self._admin_session.request(
@@ -495,6 +512,7 @@ class ApiCall(LogMixin):
         # Run the 'inquiry_refund_requests' cron job manually
         run_cron_manually("inquiry_refund_requests")
         """
+        self.check_admin_config()
         if self._admin_csrfmiddlewaretoken is None:
             self._get_initial_token()
 
@@ -506,7 +524,7 @@ class ApiCall(LogMixin):
             "cron": cron_code,
         }
         headers = {
-            "Origin": f"https://{self._admin_config.domain}",
+            "Origin": self._admin_origin,
         }
 
         resp = self._admin_session.request(
@@ -517,7 +535,9 @@ class ApiCall(LogMixin):
         # Update the csrfmiddlewaretoken for the next request
         self.update_csrf_token(resp)
 
-    def update_admin_settings(self, key: str, value: str = "", delete_setting: bool = False):
+    def update_admin_settings(
+        self, key: str, value: str = "", delete_setting: bool = False
+    ):
         """
         Updates, adds, or deletes an admin setting.
 
@@ -534,8 +554,9 @@ class ApiCall(LogMixin):
             # Delete an existing admin setting
             update_admin_settings("cobank_withdraw_banks")
         """
+        self.check_admin_config()
         admin_setting_url = (
-            f"{self._admin_config.ADMIN_BASE_URL}management/nobitex-settings"
+            f"{self._admin_config.ADMIN_BASE_URL}/management/nobitex-settings"
         )
         if self._admin_csrfmiddlewaretoken is None:
             self._get_initial_token()
@@ -553,7 +574,7 @@ class ApiCall(LogMixin):
                 method="POST",
                 url=f"{admin_setting_url}/edit",
                 headers={
-                    "Origin": f"https://{self._admin_config.domain}",
+                    "Origin": self._admin_origin,
                 },
                 data={
                     "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
@@ -569,7 +590,7 @@ class ApiCall(LogMixin):
                 method="POST",
                 url=f"{admin_setting_url}/delete",
                 headers={
-                    "Origin": f"https://{self._admin_config.domain}",
+                    "Origin": self._admin_origin,
                 },
                 data={
                     "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
@@ -584,7 +605,7 @@ class ApiCall(LogMixin):
                 method="POST",
                 url=f"{admin_setting_url}/add",
                 headers={
-                    "Origin": f"https://{self._admin_config.domain}",
+                    "Origin": self._admin_origin,
                 },
                 data={
                     "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
@@ -597,9 +618,9 @@ class ApiCall(LogMixin):
 
         update_cache_response = self._admin_session.request(
             method="POST",
-            url=f"{self._admin_config.ADMIN_BASE_URL}testnet/cache-delete/",
+            url=f"{self._admin_config.ADMIN_BASE_URL}/testnet/cache-delete/",
             headers={
-                "Origin": f"https://{self._admin_config.domain}",
+                "Origin": self._admin_origin,
             },
             data={
                 "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
@@ -610,11 +631,167 @@ class ApiCall(LogMixin):
         self.update_csrf_token(update_cache_response)
 
     def update_csrf_token(self, resp) -> str:
+        self.check_admin_config()
         new_token = self._parse_csrf(resp.text)
         if new_token:
             self._admin_csrfmiddlewaretoken = new_token
         else:
             raise ValueError("Failed to get csrfmiddlewaretoken token")
+
+    def fetch_user_account_by_number(self, user_mobile_number: str) -> User:
+        self.check_admin_config()
+        user = self.execute_sql_query(
+            f"SELECT id,username,email,mobile,national_code,user_type,uid from accounts_user where mobile = '{user_mobile_number}' limit 1 "
+        )[0]
+
+        user["uid"] = user.get("uid", "").replace("-", "")
+        return User(**user)
+
+    def fetch_user_feature_queue_item_id(
+        self, key: FeatureFlagsEnum, user: User
+    ) -> QueueItem:
+        self.check_admin_config()
+        record = self.execute_sql_query(
+            f"SELECT id,feature,status,user_id from features_queueitem where user_id = '{user.id}' and feature = {key.id} limit 1 "
+        )
+        if record:
+            return QueueItem(**record[0])
+        else:
+            return None
+
+    def check_admin_config(self) -> None:
+        if not self.is_admin_configured:
+            raise RuntimeError("Admin is not configured")
+
+    def update_user_feature_flag(
+        self,
+        key: FeatureFlagsEnum,
+        user_mobile_number: str,
+        action: AdminCRUDActionMode,
+        status: FeatureFlagStatusEnum = None,
+    ):
+        """
+        Updates, creates, or deletes a user feature flag.
+        HINT:
+            - If action = AdminCRUDActionMode.CREATE:
+                Updates the existing feature flag with the provided `status`.
+                Raises an error if the flag does not exist.
+
+            - If action = AdminCRUDActionMode.DELETE:
+                Deletes the existing feature flag if it exists.
+                If it does not exist, no action is taken.
+
+            - If action = AdminCRUDActionMode.UPDATE:
+                Creates a new feature flag with the provided `status`.
+                If the flag already exists, no new one is created.
+
+        """
+        self.check_admin_config()
+        if not isinstance(key, FeatureFlagsEnum):
+            raise ValueError("key must be a FeatureFlagsEnum")
+        if not isinstance(status, FeatureFlagStatusEnum) and status:
+            raise ValueError("status must be a FeatureFlagStatusEnum")
+
+        user = self.fetch_user_account_by_number(user_mobile_number)
+
+        if not user:
+            raise RuntimeError(f"User with mobile= {user_mobile_number}not found.")
+
+        feature_flag_object = self.fetch_user_feature_queue_item_id(key, user)
+        user_feature_flag_url = (
+            f"{self._admin_config.ADMIN_BASE_URL}/accounts/{user.uid}/features"
+        )
+        if self._admin_csrfmiddlewaretoken is None:
+            self._get_initial_token()
+
+        if action == AdminCRUDActionMode.UPDATE:
+            if not feature_flag_object:
+                self.log(
+                    "DEBUG",
+                    f"Feature flag queue item not found in DB for update. Trying to create...",
+                )
+                return self.update_user_feature_flag(
+                    key=key,
+                    user_mobile_number=user_mobile_number,
+                    status=status,
+                    action=AdminCRUDActionMode.CREATE,
+                )
+            if (
+                feature_flag_object.feature == str(key.id)
+                and feature_flag_object.status == str(status.id)
+                and feature_flag_object.user_id == str(user.id)
+            ):
+                self.log(
+                    "DEBUG",
+                    "Feature flag queue item value matches the requested value; no update needed.",
+                )
+                return
+
+            resp = self._admin_session.request(
+                method="POST",
+                url=f"{user_feature_flag_url}/{feature_flag_object.id}/update",
+                headers={
+                    "Origin": self._admin_origin,
+                },
+                data={
+                    "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
+                    "key": key,
+                    "user_mobile_number": user_mobile_number,
+                    "status": status.id,
+                },
+            )
+            resp.raise_for_status()
+            self.update_csrf_token(resp)
+
+        elif action == AdminCRUDActionMode.DELETE:
+            if not feature_flag_object:
+                self.log(
+                    "DEBUG",
+                    f"The feature flag {key.value} for user {user_mobile_number} has already been deleted.",
+                )
+                return
+            resp = self._admin_session.request(
+                method="POST",
+                url=f"{user_feature_flag_url}/{feature_flag_object.id}/delete",
+                headers={
+                    "Origin": self._admin_origin,
+                },
+                data={
+                    "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
+                    "key": key,
+                    "user_mobile_number": user_mobile_number,
+                },
+            )
+            resp.raise_for_status()
+            self.update_csrf_token(resp)
+        elif action == AdminCRUDActionMode.CREATE:
+            if feature_flag_object:
+                self.log(
+                    "DEBUG",
+                    f"The feature flag {key.value} for user {user_mobile_number} has already been created. Trying to update ...",
+                )
+                return self.update_user_feature_flag(
+                    key=key,
+                    user_mobile_number=user_mobile_number,
+                    status=status,
+                    action=AdminCRUDActionMode.UPDATE,
+                )
+
+            resp = self._admin_session.request(
+                method="POST",
+                url=f"{user_feature_flag_url}/create",
+                headers={
+                    "Origin": self._admin_origin,
+                },
+                data={
+                    "csrfmiddlewaretoken": self._admin_csrfmiddlewaretoken,
+                    "feature": key.id,
+                    "status": status.id,
+                    "description": "test",
+                },
+            )
+            resp.raise_for_status()
+            self.update_csrf_token(resp)
 
 
 def _validate_sql_query(query: str, *, dialect: str = "postgres") -> None:
