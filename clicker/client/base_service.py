@@ -41,16 +41,3 @@ class BaseService(StorageMixin, LogMixin):
             schema_validation=schema_validation,
             **kwargs,
         )
-
-    def execute_sql_query(self, sql: str) -> list[dict]:
-        """
-        Submit a SQL query, update CSRF token, and return parsed table data.
-
-        Returns:
-            A list of dictionaries mapping column names to cell values.
-
-        Raises:
-            ValueError: If the CSRF token cannot be retrieved.
-            ValueError: If SQL query is not valid.
-        """
-        return self.api.execute_sql_query(sql=sql)
