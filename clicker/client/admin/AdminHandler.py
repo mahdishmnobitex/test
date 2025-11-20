@@ -17,11 +17,13 @@ class AdminCustomRequest:
         ] = "POST",
         data: Optional[Dict[str, Any]] = None,
         params: Optional[Dict[str, Any]] = None,
+        headers: Optional[Dict[str, Any]] = None,
     ) -> None:
         self.url_path = url_path
         self.method = method
         self.data = data or {}
         self.params = params or {}
+        self.headers = headers or {}
 
 
 class AdminHandler(LogMixin):
@@ -87,7 +89,7 @@ class AdminHandler(LogMixin):
         tag = soup.find("input", {"name": "csrfmiddlewaretoken", "type": "hidden"})
         return tag.get("value") if tag else None
 
-    def send_request(self, request: AdminCustomRequest) -> Optional[Response]:
+    def send_request(self, request: AdminCustomRequest , skip_csrf_update: bool = False) -> Optional[Response]:
         """Send an admin request with proper CSRF token handling."""
         if not isinstance(request, AdminCustomRequest):
             raise TypeError("Request must be an instance of AdminCustomRequest")
@@ -102,16 +104,18 @@ class AdminHandler(LogMixin):
         request_data = request.data.copy()
         request_data["csrfmiddlewaretoken"] = self._csrfmiddlewaretoken
 
+        request_header = request.headers.copy()
+        request_header["Origin"] = self._config.ADMIN_BASE_URL
+        request_header["Content-Type"] = "application/x-www-form-urlencoded"
+
         response = self._session.request(
             method=request.method,
             url=f"{self._config.ADMIN_BASE_URL + request.url_path}",
-            headers={
-                "Origin": self._config.ADMIN_BASE_URL,
-                "Content-Type": "application/x-www-form-urlencoded",
-            },
+            headers=request_header,
             data=request_data,
             params=request.params,
         )
-        response.raise_for_status()
-        self._update_csrf_token(response)
+
+        if not skip_csrf_update:
+            self._update_csrf_token(response)
         return response
