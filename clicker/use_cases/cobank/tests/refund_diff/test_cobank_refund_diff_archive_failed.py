@@ -1,0 +1,201 @@
+import pytest
+from clicker.use_cases.cobank.methods import Cobank
+from datetime import datetime, timezone, timedelta
+from clicker.use_cases.cobank.models.admin.crons_code import CobankCronCodeNames
+
+from clicker.client.models.db_models.user import User
+from clicker.use_cases.cobank.models.db_models.bankaccount import BankAccount
+from clicker.use_cases.cobank.models.db_models.cobankaccount import CobankAccount
+from clicker.use_cases.cobank.models.db_models.cobanktransfer import (
+    CobankTransfer,
+    CobankTransferStatus,
+    CobankTransferRecordType,
+)
+from clicker.use_cases.cobank.models.db_models.cobankrefund import CoBankRefund
+from clicker.use_cases.cobank.models.db_models.cobankstatement import (
+    CobankStatement,
+    StatementStatus,
+)
+from clicker.use_cases.cobank.models.db_models.cobanktransferdiff import (
+    CoBankTransferDiff,
+)
+
+from qa_wiremock.mocks.jibit_cobank.jibit_wiremock import (
+    CobankJibitWiremockManager,
+    TransferResponse,
+    TransferRecord,
+    TransferOrderType,
+)
+
+from qa_wiremock.mocks.jibit_cobank.models import (
+    TransferRecordState,
+    TransferRecordRecordType,
+)
+from qa_wiremock.mocks.jibit_cobank.models import PaginationSchema, AugmentedStatement
+from clicker.client.admin.AdminFeatureFlagHandler import AdminFeatureFlagHandler
+from clicker.client.admin.AdminCronHandler import AdminCronHandler
+from clicker.use_cases.cobank.admin.statement_diff import (
+    AdminCobankStatementDiffHandler,
+)
+from qa_wiremock.scripts.teardown import run as teardown
+
+from clicker.use_cases.cobank.fixtures.cobank_withdraw_admin_settings import (
+    setup_withdraw_admin_settings,
+)  # auto-use fixture
+from clicker.use_cases.cobank.fixtures.cobank_wiremock import clean  # auto-use fixture
+
+
+@pytest.fixture
+def cobank_user_bank_account() -> BankAccount:
+    return BankAccount().fetch_by_id(90)
+
+
+@pytest.fixture
+def cobank_user_account() -> User:
+    return AdminFeatureFlagHandler().fetch_user_account_by_number("09389373005")
+
+
+@pytest.fixture
+def cobank_nobitex_withdraw_account() -> CobankAccount:
+    return CobankAccount().fetch_by_id("5")
+
+
+@pytest.fixture
+def cobank_nobitex_deposit_account() -> CobankAccount:
+    return CobankAccount().fetch_by_id("3")
+
+
+@pytest.mark.cobank_withdraw
+def test_create_diff(
+    cobank_user_account: User,
+    cobank_user_bank_account: BankAccount,
+    cobank_nobitex_deposit_account: CobankAccount,
+):
+    cobank_jibit_wiremock_handler = CobankJibitWiremockManager()
+    cron_handler = AdminCronHandler()
+
+    # create and setup mock response for aug-statements
+    jibit_mock_aug_statments = [
+        AugmentedStatement(
+            creditAmount=100_000_000,
+            sourceIban=cobank_user_bank_account.shaba_number,
+            createdAt=(datetime.now(timezone.utc) - timedelta(hours=72))
+            .isoformat(timespec="milliseconds")
+            .replace("+00:00", "Z"),
+            timestamp=(datetime.now(timezone.utc) - timedelta(hours=72))
+            .isoformat(timespec="milliseconds")
+            .replace("+00:00", "Z"),
+        )
+    ]
+    cobank_jibit_wiremock_handler.add_mapping(
+        cobank_jibit_wiremock_handler.v1_orders_augStatement_IBAN_varizPid_waitingForVerify(
+            IBAN=cobank_nobitex_deposit_account.iban,
+            response=PaginationSchema(
+                elements=jibit_mock_aug_statments,
+            ),
+        )
+    )
+
+    # Run crons and fetch corresponding statements from DB, then change their status to refund
+    cron_handler.run_cron_manually(CobankCronCodeNames.GetStatementsCron.value)
+    cron_handler.run_cron_manually(CobankCronCodeNames.SettleDepositsCron.value)
+
+    statement_record = CobankStatement().fetch(
+        provider_statement_id=jibit_mock_aug_statments[0].referenceNumber
+    )[0]
+
+    AdminCobankStatementDiffHandler().cobank_statement_change_status(
+        statement=statement_record, new_status=StatementStatus.REJECTED
+    )
+    AdminCobankStatementDiffHandler().cobank_statement_change_status(
+        statement=statement_record, new_status=StatementStatus.REFUNDED
+    )
+
+    # setup mock response for refund
+
+    jibit_mock_aug_transfer_response = TransferResponse(
+        records=[
+            TransferRecord(
+                state=TransferRecordState.DESTINATION_PROCESSING.value,
+                recordType=TransferRecordRecordType.PRIME.value,
+            ),  # to become failed and archive
+        ]
+    )
+    cobank_jibit_wiremock_handler.add_mapping(
+        cobank_jibit_wiremock_handler.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_fail(
+            IBAN=cobank_nobitex_deposit_account.iban,
+            response=jibit_mock_aug_statments[0],
+            referenceNumber=jibit_mock_aug_statments[0].referenceNumber,
+            status=200,
+        )
+    )
+
+    cobank_jibit_wiremock_handler.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_fullrefund(
+        IBAN=cobank_nobitex_deposit_account.iban,
+        response=jibit_mock_aug_statments[0],
+        referenceNumber=jibit_mock_aug_statments[0].referenceNumber,
+        status=200,
+    )
+
+    cobank_jibit_wiremock_handler.add_mapping(
+        cobank_jibit_wiremock_handler.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_refund(
+            IBAN=cobank_nobitex_deposit_account.iban,
+            referenceNumber=jibit_mock_aug_statments[0].referenceNumber,
+            response=jibit_mock_aug_transfer_response,
+            status=200,
+        )
+    )
+
+    # run refund cron and check diff
+    AdminCronHandler().run_cron_manually(
+        CobankCronCodeNames.RefundRequestsHandlerCron.value
+    )
+    AdminCronHandler().run_cron_manually(
+        CobankCronCodeNames.RefundInquiryRequestsHandlerCron.value
+    )
+    AdminCronHandler().run_cron_manually(
+        CobankCronCodeNames.CobankTransferDiffCron.value
+    )
+
+    refund_record = CoBankRefund().fetch(statement_id=statement_record.id)[0]
+    transfer_records = CobankTransfer().fetch(refund_request_id=refund_record.id)
+
+    # update transfers and check diff
+
+    jibit_mock_aug_transfer_response.records[0].state = TransferRecordState.FAILED.value
+    jibit_mock_aug_transfer_response.records[0].recordType = (
+        TransferRecordRecordType.ARCHIVE.value
+    )
+
+    # update refund mock response as well
+    cobank_jibit_wiremock_handler.add_mapping(
+        cobank_jibit_wiremock_handler.v1_orders_augStatement_IBAN_variz_REFRENCENUMBER_refund(
+            IBAN=cobank_nobitex_deposit_account.iban,
+            referenceNumber=jibit_mock_aug_statments[0].referenceNumber,
+            response=jibit_mock_aug_transfer_response,
+            status=200,
+        )
+    )
+
+    cobank_jibit_wiremock_handler.add_mapping(
+        cobank_jibit_wiremock_handler.v1_orders_augmented_transfer_list(
+            type=TransferOrderType.REFUND,
+            state=TransferRecordState.FAILED,
+            response=PaginationSchema(
+                elements=[jibit_mock_aug_transfer_response.records[0]]
+            ),
+        )
+    )
+
+    AdminCronHandler().run_cron_manually(
+        CobankCronCodeNames.CobankTransferDiffCron.value
+    )
+
+    # fetch transfers and assert
+    transfer_records = CobankTransfer().fetch(refund_request_id=refund_record.id)
+
+    diff_record = CoBankTransferDiff().fetch(transfer_id=transfer_records[0].id)
+    assert transfer_records[0].record_type == CobankTransferRecordType.ARCHIVE.value
+    assert transfer_records[0].status == CobankTransferStatus.FAILED.value
+    assert diff_record[0].transfer_id == transfer_records[0].id
+    assert diff_record[0].is_resolved == False
