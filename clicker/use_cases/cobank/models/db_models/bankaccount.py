@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional, Any, Dict
 from clicker.client.DatabaseBaseModelQuerier import DatabaseBaseModelQuerier
 
 
@@ -22,10 +21,8 @@ class BankAccount(DatabaseBaseModelQuerier):
     user_id: int
     created_at: datetime
     status: int
-    considerations: Optional[str]
-    api_verification: Optional[Dict[str, Any]]
-    kv_data: Optional[Any]
-    bank_id: Optional[int]
+    considerations: str
+    bank_id: int
     is_deleted: bool
     is_temporary: bool
     is_from_bank_card: bool

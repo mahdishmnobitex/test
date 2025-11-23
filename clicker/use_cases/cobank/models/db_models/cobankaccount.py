@@ -1,5 +1,4 @@
 from dataclasses import dataclass
-from typing import Optional
 from clicker.client.DatabaseBaseModelQuerier import DatabaseBaseModelQuerier
 
 
@@ -14,14 +13,14 @@ class CobankAccount(DatabaseBaseModelQuerier):
 
     id: int
     provider_is_active: bool
-    provider_bank_id: Optional[int]
-    bank: Optional[int]
+    provider_bank_id: int
+    bank: int
     iban: str
     account_number: str
     account_owner: str
     provider: str
     is_active: bool
-    transfer_mode: Optional[str]
-    account_tp: Optional[str]
+    transfer_mode: str
+    account_tp: str
     is_for_instant_withdraw: bool
     is_deleted: bool

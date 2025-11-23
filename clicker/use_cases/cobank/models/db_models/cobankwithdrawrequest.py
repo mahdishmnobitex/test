@@ -1,7 +1,21 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional
+from typing import Union
+
+from enum import IntEnum
 from clicker.client.DatabaseBaseModelQuerier import DatabaseBaseModelQuerier
+from clicker.use_cases.wallet.models.db_models.transaction import Transaction
+
+
+class WithdrawStatus(IntEnum):
+    NEW = 0
+    REJECTED = 10
+    SENT_TO_PROVIDER = 20
+    DONE = 30
+    PARTIALLY_DONE = 40
+    CANCELED = 50
+    FAILED = 60
+    BANK_PROCESSING = 70
 
 
 @dataclass
@@ -15,11 +29,10 @@ class CoBankWithdrawRequest(DatabaseBaseModelQuerier):
 
     id: int
     amount: float
-    status: str
+    status: Union[str, WithdrawStatus]
     created_at: datetime
-    fee: Optional[float]
-    updated_at: Optional[datetime]
-    settlement_id: Optional[int]
-    target_account_id: Optional[int]
-    transaction_id: Optional[str]
-    wallet_id: Optional[int]
+    fee: float
+    updated_at: datetime
+    target_account_id: Union[int, "Account"]
+    transaction_id: Union[str, "Transaction"]
+    wallet_id: Union[int, "Wallet"]

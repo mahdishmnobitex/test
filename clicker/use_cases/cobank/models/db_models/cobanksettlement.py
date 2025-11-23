@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from datetime import datetime
-from typing import Optional, Any, Dict
 from clicker.client.DatabaseBaseModelQuerier import DatabaseBaseModelQuerier
 
 
@@ -14,13 +13,13 @@ class CobankSettlement(DatabaseBaseModelQuerier):
         return "corporate_banking_cobanksettlement"
 
     id: int
-    provider: Optional[int]
-    provider_settlement_id: Optional[str]
-    source_iban: Optional[str]
-    fulfilled_amount: Optional[float]
-    status: Optional[int]
-    provider_created_at: Optional[datetime]
-    provider_updated_at: Optional[datetime]
-    created_at: Optional[datetime]
-    updated_at: Optional[datetime]
-    api_response: Optional[Dict[str, Any]]
+    provider: int
+    provider_settlement_id: str
+    source_iban: str
+    fulfilled_amount: float
+    status: int
+    provider_created_at: datetime
+    provider_updated_at: datetime
+    created_at: datetime
+    updated_at: datetime
+    api_response: str

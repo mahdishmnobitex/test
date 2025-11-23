@@ -1,8 +1,8 @@
 import pytest, json
 from clicker.use_cases.cobank.models.models import (
-    CobankSettingCode,
     BankID,
 )
+from clicker.use_cases.cobank.models.admin.settings_code import CobankSettingCode
 from clicker.client.admin.AdminSettingHandler import AdminSettingHandler
 from clicker.client.models.admin_crud_action_mode import AdminCRUDActionMode
 
