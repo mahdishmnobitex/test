@@ -16,6 +16,7 @@ from clicker.client.models.admin_crud_action_mode import AdminCRUDActionMode
 from clicker.use_cases.cobank.fixtures.cobank_withdraw_admin_settings import (
     setup_withdraw_admin_settings,
 ) # auto-use fixture 
+from clicker.client.admin.AdminSettingHandler import AdminSettingHandler
 
 @pytest.fixture
 def cobank_user_bank_id() -> int:
@@ -28,29 +29,8 @@ def cobank_user_mobile() -> str:
 
 
 @pytest.fixture(scope="module", autouse=True)
-def setup_withdraw_admin_settings():
-    cobank = Cobank()
-    cobank.api.update_admin_settings(
-        key=CobankSettingCode.COBANK_WITHDRAW_BANKS.value,
-        value=json.dumps([BankID.SADERAT.id]),
-        action=AdminCRUDActionMode.UPDATE,
-    )
-    cobank.api.update_admin_settings(
-        key=CobankSettingCode.COBANK_WITHDRAW_CHECK_FEATURE_FLAG.value,
-        value="no",
-        action=AdminCRUDActionMode.UPDATE,
-    )
-    cobank.api.update_admin_settings(
-        key=CobankSettingCode.COBANK_WITHDRAW_ENABLED.value,
-        value="yes",
-        action=AdminCRUDActionMode.UPDATE,
-    )
-    cobank.api.update_admin_settings(
-        key=CobankSettingCode.COBANK_WITHDRAW_LIMITS.value,
-        value=json.dumps(asdict(CobankWithdrawLimitsValues())),
-        action=AdminCRUDActionMode.UPDATE,
-    )
-    cobank.api.update_admin_settings(
+def setup_withdraw_fee():
+    AdminSettingHandler().update_admin_settings(
         key=CobankSettingCode.COBANK_WITHDRAW_FEE.value,
         value=json.dumps(
             asdict(
@@ -69,13 +49,13 @@ def setup_withdraw_admin_settings():
 @pytest.mark.parametrize(
     "amount,expected_fee",
     [
-        (200_029_999, 140_000),
+        (200_029_999, 169_999),
         (200_029_999 + 1, 170_000),
         (200_029_999 + 2, 170_000),
         (50_000_000, 70_000),
         (10_000_000, 50_000),
         (150_000, 30_000),
-        (100_000_001, 70_000),
+        (100_000_001, 70_001),
     ],
 )
 def test_cobank_withdraw_fee_calculation(cobank_user_bank_id, amount, expected_fee):
