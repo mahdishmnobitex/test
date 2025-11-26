@@ -23,3 +23,4 @@ class CobankSettlement(DatabaseBaseModelQuerier):
     created_at: datetime
     updated_at: datetime
     api_response: str
+    withdraw_request_id: int

@@ -102,9 +102,7 @@ class DatabaseBaseModelQuerier(ABC):
         WHERE {where_clause}
         LIMIT {limit}
         """.strip()
-        print(query)
         results = AdminExplorerHandler().execute_sql_query(query)
-        print(results)
         return self._convert_raw_results_to_typed(self, raw_results=results)
 
     def fetch_by_id(self, id: int) -> T | Self:

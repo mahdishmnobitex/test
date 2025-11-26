@@ -36,3 +36,5 @@ class CoBankWithdrawRequest(DatabaseBaseModelQuerier):
     target_account_id: Union[int, "Account"]
     transaction_id: Union[str, "Transaction"]
     wallet_id: Union[int, "Wallet"]
+    user_id: int
+    uuid: str
