@@ -107,6 +107,8 @@ class CobankWithdrawRecordResponse:
     bankReferenceNumber: str
     status: CobankTransferRecordStatus
     providerUpdatedAt: datetime
+    estimatedSettleAt: str
+    transferType: str
 
 
 @dataclass
@@ -118,6 +120,8 @@ class CobankWithdrawResponse:
     amount: str  # monetary
     fulfilledAmount: str  # monetary
     bankAccountId: int
+    fee: str
+    bankAccountInfo: str
     records: Optional[List[CobankWithdrawRecordResponse]] = None
 
 

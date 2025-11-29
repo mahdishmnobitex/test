@@ -13,5 +13,5 @@ class CobankCronCodeNames(Enum):
     RefundInquiryRequestsHandlerCron = "cobank.inquiry_from_provider_refund_requests"
     RefreshJibitTokenCron = "cobank.jibit.refresh_tokens"
     CobankTransferDiffCron = "cobank.update_cobank_transfers"
-    SettleWithdrawRequestsCron = ""
-    UpdateSettlementsCron = ""
+    SettleWithdrawRequestsCron = "cobank.settle_withdraw_requests"
+    UpdateSettlementsCron = "cobank.update_settlements"
