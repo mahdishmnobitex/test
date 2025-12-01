@@ -17,6 +17,7 @@ class CobankTransferStatus(Enum):
     FAILED_WRONG = 8
     REVERTED = 9
     FAILED_WRONG_RESOLVED = 10
+    BANK_PROCESSING = 11 
 
 
 class CobankTransferRecordType(Enum):

@@ -29,7 +29,7 @@ class CoBankWithdrawRequest(DatabaseBaseModelQuerier):
 
     id: int
     amount: float
-    status: Union[str, WithdrawStatus]
+    status: Union[int, WithdrawStatus]
     created_at: datetime
     fee: float
     updated_at: datetime

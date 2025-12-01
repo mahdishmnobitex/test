@@ -41,26 +41,12 @@ from clicker.use_cases.cobank.fixtures.cobank_withdraw_admin_settings import (
 )  # auto-use fixture
 from clicker.use_cases.cobank.fixtures.cobank_wiremock import clean  # auto-use fixture
 
-
-@pytest.fixture
-def cobank_user_bank_account() -> BankAccount:
-    return BankAccount().fetch_by_id(90)
-
-
-@pytest.fixture
-def cobank_user_account() -> User:
-    return AdminFeatureFlagHandler().fetch_user_account_by_number("09389373005")
-
-
-@pytest.fixture
-def cobank_nobitex_withdraw_account() -> CobankAccount:
-    return CobankAccount().fetch_by_id("5")
-
-
-@pytest.fixture
-def cobank_nobitex_deposit_account() -> CobankAccount:
-    return CobankAccount().fetch_by_id("3")
-
+from clicker.use_cases.cobank.fixtures.cobank_base_accounts import (
+    cobank_nobitex_deposit_account,
+    cobank_nobitex_withdraw_account,
+    cobank_user_account,
+    cobank_user_bank_account,
+)
 
 @pytest.mark.cobank_withdraw
 def test_create_diff(

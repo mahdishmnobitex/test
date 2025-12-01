@@ -10,7 +10,7 @@ class AdminSettingHandler(AdminHandler):
 
     def __init__(self):
         super().__init__()
-        self.admin_setting_url_path = "/management/nobitex-settings"
+        self.admin_setting_url_path = "/v2/management/nobitex-settings"
 
     def update_admin_settings(
         self,
@@ -61,7 +61,7 @@ class AdminSettingHandler(AdminHandler):
                     "Setting value matches the requested value; no update needed.",
                 )
                 return
-
+            print("edittt")
             self.send_request(
                 AdminCustomRequest(
                     url_path=f"{self.admin_setting_url_path}/edit",

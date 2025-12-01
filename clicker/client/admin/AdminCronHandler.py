@@ -20,7 +20,7 @@ class AdminCronHandler(AdminHandler):
         # Run the 'inquiry_refund_requests' cron job manually
         run_cron_manually("inquiry_refund_requests")
         """
-        return self.send_request(
+        self.send_request(
             AdminCustomRequest(
                 url_path=self.manual_cron_run_url_path,
                 method="POST",
@@ -29,3 +29,5 @@ class AdminCronHandler(AdminHandler):
                 },
             )
         )
+        from time import sleep
+        sleep(2)
